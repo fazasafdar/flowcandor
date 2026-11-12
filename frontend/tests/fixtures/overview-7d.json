@@ -1,0 +1,625 @@
+{
+ "meta": {
+  "organization_name": "Sample Organization",
+  "team_id": "demo-team",
+  "team_name": "Sample Product Team",
+  "timezone": "Asia/Karachi",
+  "data_source": {
+   "kind": "demo",
+   "label": "Sample data",
+   "disclaimer": "All figures on this page are generated sample data for a product preview. They do not represent real GitHub, Jira or employee activity."
+  },
+  "available_range": {
+   "earliest": "2026-04-24",
+   "latest": "2026-11-10",
+   "connected_on": "2026-04-24",
+   "history_limit_months": 12
+  },
+  "applied_range": {
+   "start": "2026-11-04",
+   "end": "2026-11-10",
+   "days": 7,
+   "adjusted": false,
+   "notes": []
+  },
+  "last_successful_sync_at": "2026-11-10T00:00:00Z",
+  "generated_at": "2026-11-10T04:30:00Z"
+ },
+ "is_quiet_period": false,
+ "summary": {
+  "commits": 89,
+  "pull_requests_opened": 13,
+  "pull_requests_merged": 10,
+  "first_reviews": 11,
+  "median_hours_to_first_review": 14.7,
+  "items_created": 11,
+  "items_completed": 14
+ },
+ "series": {
+  "granularity": "day",
+  "buckets": [
+   {
+    "start": "2026-11-04",
+    "end": "2026-11-04",
+    "commits": 9,
+    "pull_requests_opened": 2,
+    "pull_requests_merged": 3,
+    "items_created": 3,
+    "items_completed": 5,
+    "bugs_raised": 2,
+    "bugs_closed": 2,
+    "qa_passed": 5,
+    "qa_returned": 1
+   },
+   {
+    "start": "2026-11-05",
+    "end": "2026-11-05",
+    "commits": 18,
+    "pull_requests_opened": 4,
+    "pull_requests_merged": 3,
+    "items_created": 3,
+    "items_completed": 2,
+    "bugs_raised": 2,
+    "bugs_closed": 0,
+    "qa_passed": 2,
+    "qa_returned": 0
+   },
+   {
+    "start": "2026-11-06",
+    "end": "2026-11-06",
+    "commits": 14,
+    "pull_requests_opened": 0,
+    "pull_requests_merged": 3,
+    "items_created": 3,
+    "items_completed": 4,
+    "bugs_raised": 0,
+    "bugs_closed": 2,
+    "qa_passed": 4,
+    "qa_returned": 1
+   },
+   {
+    "start": "2026-11-07",
+    "end": "2026-11-07",
+    "commits": 0,
+    "pull_requests_opened": 0,
+    "pull_requests_merged": 0,
+    "items_created": 0,
+    "items_completed": 0,
+    "bugs_raised": 0,
+    "bugs_closed": 0,
+    "qa_passed": 0,
+    "qa_returned": 0
+   },
+   {
+    "start": "2026-11-08",
+    "end": "2026-11-08",
+    "commits": 0,
+    "pull_requests_opened": 0,
+    "pull_requests_merged": 0,
+    "items_created": 0,
+    "items_completed": 0,
+    "bugs_raised": 0,
+    "bugs_closed": 0,
+    "qa_passed": 0,
+    "qa_returned": 0
+   },
+   {
+    "start": "2026-11-09",
+    "end": "2026-11-09",
+    "commits": 48,
+    "pull_requests_opened": 7,
+    "pull_requests_merged": 1,
+    "items_created": 2,
+    "items_completed": 3,
+    "bugs_raised": 1,
+    "bugs_closed": 1,
+    "qa_passed": 3,
+    "qa_returned": 0
+   },
+   {
+    "start": "2026-11-10",
+    "end": "2026-11-10",
+    "commits": 0,
+    "pull_requests_opened": 0,
+    "pull_requests_merged": 0,
+    "items_created": 0,
+    "items_completed": 0,
+    "bugs_raised": 0,
+    "bugs_closed": 0,
+    "qa_passed": 0,
+    "qa_returned": 0
+   }
+  ]
+ },
+ "work": {
+  "completed_total": 14,
+  "completed_by_type": [
+   {
+    "item_type": "story",
+    "label": "Stories",
+    "count": 9
+   },
+   {
+    "item_type": "bug",
+    "label": "Bugs",
+    "count": 5
+   },
+   {
+    "item_type": "task",
+    "label": "Tasks",
+    "count": 0
+   }
+  ],
+  "outstanding_total": 23,
+  "outstanding_by_status": [
+   {
+    "status": "blocked",
+    "label": "Blocked",
+    "count": 3
+   },
+   {
+    "status": "in_qa",
+    "label": "In QA",
+    "count": 2
+   },
+   {
+    "status": "in_review",
+    "label": "In code review",
+    "count": 7
+   },
+   {
+    "status": "in_progress",
+    "label": "In progress",
+    "count": 9
+   },
+   {
+    "status": "to_do",
+    "label": "To do",
+    "count": 2
+   }
+  ],
+  "as_of": "2026-11-10T00:00:00Z"
+ },
+ "projects": [
+  {
+   "key": "BIL",
+   "name": "Billing migration",
+   "target_date": "2026-11-06",
+   "total_items": 88,
+   "done_items": 85,
+   "percent_complete": 97,
+   "to_do": 0,
+   "in_progress": 2,
+   "blocked": 1,
+   "open_pull_requests": 1,
+   "completed_in_range": 3,
+   "flags": [
+    {
+     "code": "target_date_passed",
+     "label": "Target date passed 4 days ago"
+    },
+    {
+     "code": "has_blocked_items",
+     "label": "1 blocked item"
+    }
+   ],
+   "open_items": [
+    {
+     "key": "DEMO-388",
+     "title": "Migrate legacy invoices to the new ledger",
+     "item_type": "task",
+     "status": "blocked",
+     "status_label": "Blocked",
+     "days_in_status": 6,
+     "project_key": "BIL",
+     "project_name": "Billing migration"
+    },
+    {
+     "key": "DEMO-423",
+     "title": "Tax calculation: layout breaks on small screens",
+     "item_type": "bug",
+     "status": "in_review",
+     "status_label": "In code review",
+     "days_in_status": 0,
+     "project_key": "BIL",
+     "project_name": "Billing migration"
+    },
+    {
+     "key": "DEMO-420",
+     "title": "Refund flow: layout breaks on small screens",
+     "item_type": "bug",
+     "status": "in_progress",
+     "status_label": "In progress",
+     "days_in_status": 0,
+     "project_key": "BIL",
+     "project_name": "Billing migration"
+    }
+   ]
+  },
+  {
+   "key": "CHK",
+   "name": "Checkout flow redesign",
+   "target_date": "2026-11-22",
+   "total_items": 88,
+   "done_items": 81,
+   "percent_complete": 92,
+   "to_do": 0,
+   "in_progress": 7,
+   "blocked": 0,
+   "open_pull_requests": 4,
+   "completed_in_range": 4,
+   "flags": [
+    {
+     "code": "due_soon",
+     "label": "Due in 12 days"
+    }
+   ],
+   "open_items": [
+    {
+     "key": "DEMO-405",
+     "title": "Payment step: address validation",
+     "item_type": "story",
+     "status": "in_review",
+     "status_label": "In code review",
+     "days_in_status": 4,
+     "project_key": "CHK",
+     "project_name": "Checkout flow redesign"
+    },
+    {
+     "key": "DEMO-409",
+     "title": "Payment step: layout breaks on small screens",
+     "item_type": "bug",
+     "status": "in_review",
+     "status_label": "In code review",
+     "days_in_status": 0,
+     "project_key": "CHK",
+     "project_name": "Checkout flow redesign"
+    },
+    {
+     "key": "DEMO-411",
+     "title": "Guest checkout: stale data after refresh",
+     "item_type": "bug",
+     "status": "in_review",
+     "status_label": "In code review",
+     "days_in_status": 0,
+     "project_key": "CHK",
+     "project_name": "Checkout flow redesign"
+    },
+    {
+     "key": "DEMO-418",
+     "title": "Clean up address form",
+     "item_type": "task",
+     "status": "in_review",
+     "status_label": "In code review",
+     "days_in_status": 0,
+     "project_key": "CHK",
+     "project_name": "Checkout flow redesign"
+    },
+    {
+     "key": "DEMO-397",
+     "title": "Promo code entry: rounding issue on mixed-currency carts",
+     "item_type": "bug",
+     "status": "in_progress",
+     "status_label": "In progress",
+     "days_in_status": 5,
+     "project_key": "CHK",
+     "project_name": "Checkout flow redesign"
+    },
+    {
+     "key": "DEMO-416",
+     "title": "Build payment step",
+     "item_type": "story",
+     "status": "in_progress",
+     "status_label": "In progress",
+     "days_in_status": 4,
+     "project_key": "CHK",
+     "project_name": "Checkout flow redesign"
+    },
+    {
+     "key": "DEMO-427",
+     "title": "Refactor payment step",
+     "item_type": "task",
+     "status": "in_progress",
+     "status_label": "In progress",
+     "days_in_status": 0,
+     "project_key": "CHK",
+     "project_name": "Checkout flow redesign"
+    }
+   ]
+  },
+  {
+   "key": "API",
+   "name": "Partner API v2",
+   "target_date": "2026-12-15",
+   "total_items": 45,
+   "done_items": 38,
+   "percent_complete": 84,
+   "to_do": 1,
+   "in_progress": 4,
+   "blocked": 2,
+   "open_pull_requests": 1,
+   "completed_in_range": 4,
+   "flags": [
+    {
+     "code": "has_blocked_items",
+     "label": "2 blocked items"
+    }
+   ],
+   "open_items": [
+    {
+     "key": "DEMO-415",
+     "title": "Build API documentation",
+     "item_type": "story",
+     "status": "blocked",
+     "status_label": "Blocked",
+     "days_in_status": 3,
+     "project_key": "API",
+     "project_name": "Partner API v2"
+    },
+    {
+     "key": "DEMO-412",
+     "title": "Rate-limit headers for partner endpoints",
+     "item_type": "story",
+     "status": "blocked",
+     "status_label": "Blocked",
+     "days_in_status": 0,
+     "project_key": "API",
+     "project_name": "Partner API v2"
+    },
+    {
+     "key": "DEMO-419",
+     "title": "Order endpoints: layout breaks on small screens",
+     "item_type": "bug",
+     "status": "in_review",
+     "status_label": "In code review",
+     "days_in_status": 0,
+     "project_key": "API",
+     "project_name": "Partner API v2"
+    },
+    {
+     "key": "DEMO-421",
+     "title": "Implement webhook delivery",
+     "item_type": "story",
+     "status": "in_progress",
+     "status_label": "In progress",
+     "days_in_status": 0,
+     "project_key": "API",
+     "project_name": "Partner API v2"
+    },
+    {
+     "key": "DEMO-424",
+     "title": "Webhook delivery: incorrect error message",
+     "item_type": "bug",
+     "status": "in_progress",
+     "status_label": "In progress",
+     "days_in_status": 0,
+     "project_key": "API",
+     "project_name": "Partner API v2"
+    },
+    {
+     "key": "DEMO-425",
+     "title": "Build partner authentication",
+     "item_type": "story",
+     "status": "in_progress",
+     "status_label": "In progress",
+     "days_in_status": 0,
+     "project_key": "API",
+     "project_name": "Partner API v2"
+    },
+    {
+     "key": "DEMO-428",
+     "title": "Order endpoints: layout breaks on small screens",
+     "item_type": "bug",
+     "status": "to_do",
+     "status_label": "To do",
+     "days_in_status": 0,
+     "project_key": "API",
+     "project_name": "Partner API v2"
+    }
+   ]
+  },
+  {
+   "key": "MOB",
+   "name": "Mobile onboarding",
+   "target_date": "2027-01-09",
+   "total_items": 20,
+   "done_items": 16,
+   "percent_complete": 80,
+   "to_do": 1,
+   "in_progress": 3,
+   "blocked": 0,
+   "open_pull_requests": 0,
+   "completed_in_range": 2,
+   "flags": [],
+   "open_items": [
+    {
+     "key": "DEMO-402",
+     "title": "SMS verification step",
+     "item_type": "story",
+     "status": "in_qa",
+     "status_label": "In QA",
+     "days_in_status": 4,
+     "project_key": "MOB",
+     "project_name": "Mobile onboarding"
+    },
+    {
+     "key": "DEMO-422",
+     "title": "Extend sign-up screens",
+     "item_type": "story",
+     "status": "in_qa",
+     "status_label": "In QA",
+     "days_in_status": 0,
+     "project_key": "MOB",
+     "project_name": "Mobile onboarding"
+    },
+    {
+     "key": "DEMO-417",
+     "title": "Push permissions: rounding issue",
+     "item_type": "bug",
+     "status": "in_progress",
+     "status_label": "In progress",
+     "days_in_status": 0,
+     "project_key": "MOB",
+     "project_name": "Mobile onboarding"
+    },
+    {
+     "key": "DEMO-429",
+     "title": "Build welcome tour",
+     "item_type": "story",
+     "status": "to_do",
+     "status_label": "To do",
+     "days_in_status": 0,
+     "project_key": "MOB",
+     "project_name": "Mobile onboarding"
+    }
+   ]
+  },
+  {
+   "key": "REL",
+   "name": "Platform reliability",
+   "target_date": null,
+   "total_items": 99,
+   "done_items": 97,
+   "percent_complete": 98,
+   "to_do": 0,
+   "in_progress": 2,
+   "blocked": 0,
+   "open_pull_requests": 1,
+   "completed_in_range": 1,
+   "flags": [],
+   "open_items": [
+    {
+     "key": "DEMO-413",
+     "title": "Add database backups",
+     "item_type": "story",
+     "status": "in_review",
+     "status_label": "In code review",
+     "days_in_status": 0,
+     "project_key": "REL",
+     "project_name": "Platform reliability"
+    },
+    {
+     "key": "DEMO-426",
+     "title": "Add database backups",
+     "item_type": "story",
+     "status": "in_progress",
+     "status_label": "In progress",
+     "days_in_status": 0,
+     "project_key": "REL",
+     "project_name": "Platform reliability"
+    }
+   ]
+  }
+ ],
+ "risks": [
+  {
+   "id": "blocked_item:DEMO-388",
+   "category": "blocked_item",
+   "category_label": "Blocked work",
+   "severity": "high",
+   "title": "DEMO-388 blocked for 6 days",
+   "detail": "Migrate legacy invoices to the new ledger",
+   "project_name": "Billing migration",
+   "age_days": 6,
+   "rule": "Work item is in a blocked status. High when blocked for 5 days or more."
+  },
+  {
+   "id": "target_date_passed:BIL",
+   "category": "target_date_passed",
+   "category_label": "Missed target date",
+   "severity": "high",
+   "title": "Billing migration is past its target date",
+   "detail": "Target 2026-11-06; 3 open items remaining.",
+   "project_name": "Billing migration",
+   "age_days": 4,
+   "rule": "Project target date has passed while work items are still open."
+  },
+  {
+   "id": "pr_awaiting_review:574",
+   "category": "pr_awaiting_review",
+   "category_label": "Review delay",
+   "severity": "medium",
+   "title": "PR #574 waiting 4 days for a first review",
+   "detail": "DEMO-405: Payment step: address validation",
+   "project_name": "Checkout flow redesign",
+   "age_days": 4,
+   "rule": "Pull request open for 3+ days without a first review. High at 5+ days."
+  },
+  {
+   "id": "qa_queue_aging:DEMO-402",
+   "category": "qa_queue_aging",
+   "category_label": "QA delay",
+   "severity": "medium",
+   "title": "DEMO-402 waiting in QA for 4 days",
+   "detail": "SMS verification step",
+   "project_name": "Mobile onboarding",
+   "age_days": 4,
+   "rule": "Work item waiting in QA for 3+ days. High at 5+ days."
+  },
+  {
+   "id": "blocked_item:DEMO-415",
+   "category": "blocked_item",
+   "category_label": "Blocked work",
+   "severity": "medium",
+   "title": "DEMO-415 blocked for 3 days",
+   "detail": "Build API documentation",
+   "project_name": "Partner API v2",
+   "age_days": 3,
+   "rule": "Work item is in a blocked status. High when blocked for 5 days or more."
+  },
+  {
+   "id": "blocked_item:DEMO-412",
+   "category": "blocked_item",
+   "category_label": "Blocked work",
+   "severity": "medium",
+   "title": "DEMO-412 blocked for less than a day",
+   "detail": "Rate-limit headers for partner endpoints",
+   "project_name": "Partner API v2",
+   "age_days": 0,
+   "rule": "Work item is in a blocked status. High when blocked for 5 days or more."
+  },
+  {
+   "id": "repeated_qa_returns:DEMO-397",
+   "category": "repeated_qa_returns",
+   "category_label": "Repeated QA returns",
+   "severity": "medium",
+   "title": "DEMO-397 returned from QA 2 times",
+   "detail": "Promo code entry: rounding issue on mixed-currency carts",
+   "project_name": "Checkout flow redesign",
+   "age_days": null,
+   "rule": "Open work item returned from QA 2 or more times."
+  }
+ ],
+ "qa": {
+  "entered_qa": 10,
+  "passed": 14,
+  "returned": 2,
+  "median_days_in_qa": 1.9,
+  "bugs_raised": 5,
+  "bugs_closed": 5,
+  "in_queue": 2,
+  "oldest_in_queue_days": 4,
+  "queue": [
+   {
+    "key": "DEMO-402",
+    "title": "SMS verification step",
+    "item_type": "story",
+    "status": "in_qa",
+    "status_label": "In QA",
+    "days_in_status": 4,
+    "project_key": "MOB",
+    "project_name": "Mobile onboarding"
+   },
+   {
+    "key": "DEMO-422",
+    "title": "Extend sign-up screens",
+    "item_type": "story",
+    "status": "in_qa",
+    "status_label": "In QA",
+    "days_in_status": 0,
+    "project_key": "MOB",
+    "project_name": "Mobile onboarding"
+   }
+  ]
+ }
+}
