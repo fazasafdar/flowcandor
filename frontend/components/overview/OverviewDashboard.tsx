@@ -12,9 +12,9 @@ import { DateRangeControl, type RangeSelection } from "./DateRangeControl";
 import { ProjectsPanel } from "./ProjectsPanel";
 import { QAPanel } from "./QAPanel";
 import { RisksPanel } from "./RisksPanel";
-import { SampleDataBanner } from "./SampleDataBanner";
+import { SampleDataBanner } from "../ui/SampleDataBanner";
 import { SummaryTiles } from "./SummaryTiles";
-import { SyncStatus } from "./SyncStatus";
+import { SyncStatus } from "../ui/SyncStatus";
 import { WorkStatusPanel } from "./WorkStatusPanel";
 
 export function OverviewDashboard() {

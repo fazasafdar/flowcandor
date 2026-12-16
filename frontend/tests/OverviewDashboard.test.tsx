@@ -117,6 +117,8 @@ describe("CEO Overview dashboard", () => {
     mockFetch(jsonResponse(sample));
     const { container } = render(<OverviewDashboard />);
     await screen.findByRole("heading", { name: "CEO Overview" });
-    expect(container.textContent).not.toMatch(/sample-developer|assignee|author/i);
+    expect(container.textContent).not.toMatch(
+      /sample-developer|demo-dev|demo-qa|demo developer|demo qa|assignee|author/i,
+    );
   });
 });

@@ -8,6 +8,7 @@ import type { ProjectSummary } from "../../lib/types";
 import { AlertIcon, ChevronIcon, FlagIcon } from "../ui/Icons";
 import { Panel } from "../ui/Panel";
 import { EmptyMessage } from "../ui/States";
+import { StatusPill } from "../ui/StatusPill";
 
 const FLAG_TONE = { target_date_passed: "critical", has_blocked_items: "critical", due_soon: "warning" } as const;
 
@@ -101,7 +102,7 @@ export function ProjectsPanel({ projects }: { projects: ProjectSummary[] }) {
                               <li key={item.key} className="items__row">
                                 <span className="items__key">{item.key}</span>
                                 <span className="items__title">{item.title}</span>
-                                <span className={`status status--${item.status}`}>{item.status_label}</span>
+                                <StatusPill status={item.status} label={item.status_label} />
                                 <span className="items__age">{formatAge(item.days_in_status)} in status</span>
                               </li>
                             ))}

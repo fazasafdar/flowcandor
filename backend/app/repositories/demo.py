@@ -10,7 +10,8 @@ How the sample data behaves:
 - It mirrors approved product decisions: history starts at a (sample) connection date, with no 12-month
   backfill; the daily sync happens at 05:00 in the organization's reporting timezone; data is complete only
   up to the last successful sync.
-- Person references are opaque placeholders (``sample-developer-N``). The Overview never exposes them.
+- People are clearly fictional (``demo-dev-N`` "Demo Developer N", ``demo-qa-N`` "Demo QA N"), as approved for the
+  individual activity preview. The team-level Overview never exposes them.
 """
 
 from __future__ import annotations
@@ -23,13 +24,20 @@ from typing import Callable
 from zoneinfo import ZoneInfo
 
 from app.domain.models import (
+    AssigneeChange,
     Commit,
     DataSourceInfo,
     ItemType,
+    Person,
+    PersonStatus,
     Project,
     PullRequest,
+    Push,
+    Review,
+    ReviewResult,
     StatusChange,
     TeamActivity,
+    TicketUpdate,
     WorkItem,
     WorkStatus,
 )
@@ -41,6 +49,7 @@ DEMO_TIMEZONE = "Asia/Karachi"
 DEMO_HISTORY_DAYS = 200  # the sample team was "connected" this many days before the latest sync
 DEMO_SYNC_TIME = time(5, 0)
 DEMO_SEED = 42_2026
+DEMO_PEOPLE_SEED = DEMO_SEED + 1  # separate sequence for who-did-what, so the original sample data never shifts
 
 DEMO_DATA_SOURCE = DataSourceInfo(
     kind="demo",
@@ -53,7 +62,19 @@ DEMO_DATA_SOURCE = DataSourceInfo(
 
 _WORK_START_HOUR = 9
 _WORK_END_HOUR = 19
-_PERSON_REFS = tuple(f"sample-developer-{n}" for n in range(1, 6))
+_DEVELOPERS: tuple[Person, ...] = tuple(
+    Person(ref=f"demo-dev-{n}", display_name=f"Demo Developer {n}", status=PersonStatus.CONFIRMED)
+    for n in range(1, 6)
+)
+_QA_ENGINEERS: tuple[Person, ...] = tuple(
+    Person(ref=f"demo-qa-{n}", display_name=f"Demo QA {n}", status=PersonStatus.CONFIRMED)
+    for n in range(1, 3)
+)
+# Ticket owners are always developers. Keep exactly five: the original random sequence picks positions 0-4.
+_PERSON_REFS: tuple[str, ...] = tuple(person.ref for person in _DEVELOPERS)
+_QA_REFS: tuple[str, ...] = tuple(person.ref for person in _QA_ENGINEERS)
+_NEW_BRANCH_SHA = "0" * 10  # how GitHub marks "no previous commit" when a branch is first pushed
+_UPDATE_FIELDS = ("priority", "description", "labels", "due date", "story points")
 
 _ACTIONS: dict[ItemType, tuple[str, ...]] = {
     ItemType.STORY: ("Build", "Add", "Implement", "Extend", "Redesign"),
@@ -173,6 +194,123 @@ def _simulate_lifecycle(rng: random.Random, created: datetime, item_type: ItemTy
         break
     return events
 
+def _attributed_history(
+    events: list[tuple[datetime, WorkStatus]],
+    cutoff: datetime,
+    creator_ref: str,
+    owner_ref: str,
+    qa_ref: str,
+) -> tuple[StatusChange, ...]:
+    """Status history up to the sync cut-off, with who made each change (sample-data rules).
+
+    The first status is set by the creator. Leaving QA (passing or returning work) is done by the ticket's QA
+    engineer. Every other change is made by the owning developer.
+    """
+    history: list[StatusChange] = []
+    previous: WorkStatus | None = None
+    for moment, status in events:
+        at = moment.astimezone(timezone.utc)
+        if at >= cutoff:
+            break
+        if previous is None:
+            actor = creator_ref
+        elif previous == WorkStatus.IN_QA:
+            actor = qa_ref
+        else:
+            actor = owner_ref
+        history.append(StatusChange(at, status, actor))
+        previous = status
+    return tuple(history)
+
+
+def _review_outcome(
+    people_rng: random.Random,
+    author_ref: str,
+    first_review_at: datetime | None,
+    merged_at: datetime | None,
+) -> tuple[tuple[Review, ...], str | None]:
+    """Sample review and merger for one pull request (sample-data rules).
+
+    No first review means no review and no merger. Otherwise one developer other than the author reviews at
+    ``first_review_at``: an approval if the PR was merged (and the reviewer merged it), or a comment or change
+    request if it is still open.
+    """
+    if first_review_at is None:
+        return (), None
+    reviewer_ref = people_rng.choice([ref for ref in _PERSON_REFS if ref != author_ref])
+    if merged_at is not None:
+        return (Review(first_review_at, ReviewResult.APPROVED, reviewer_ref),), reviewer_ref
+    result = people_rng.choice((ReviewResult.COMMENTED, ReviewResult.CHANGES_REQUESTED))
+    return (Review(first_review_at, result, reviewer_ref),), None
+
+
+def _pushes_from_commits(
+    commits: list[Commit],
+    tz: ZoneInfo,
+    cutoff: datetime,
+    people_rng: random.Random,
+) -> tuple[Push, ...]:
+    """Sample pushes: one per person, per project, per local day, shortly after that day's last commit.
+
+    ``commits`` must already be sorted by time. A push never happens after the sync cut-off, so every visible
+    commit has been pushed.
+    """
+    groups: dict[tuple[str | None, str, date], list[Commit]] = {}
+    for commit in commits:
+        day = commit.committed_at.astimezone(tz).date()
+        groups.setdefault((commit.author_ref, commit.project_key, day), []).append(commit)
+
+    planned: list[tuple[datetime, str | None, str, str]] = []
+    for (author_ref, project_key, _day), group in groups.items():
+        last = group[-1]
+        pushed_at = last.committed_at + timedelta(minutes=people_rng.uniform(5, 40))
+        if pushed_at >= cutoff:
+            pushed_at = last.committed_at
+        planned.append((pushed_at, author_ref, project_key, last.sha))
+    planned.sort(key=lambda entry: entry[0])
+
+    pushes: list[Push] = []
+    branch_heads: dict[str, str] = {}
+    for number, (pushed_at, author_ref, project_key, head_sha) in enumerate(planned, start=1):
+        branch = f"{project_key.lower()}/{author_ref}"
+        pushes.append(
+            Push(
+                event_id=f"demo-push-{number}",
+                pushed_at=pushed_at,
+                project_key=project_key,
+                branch=branch,
+                before_sha=branch_heads.get(branch, _NEW_BRANCH_SHA),
+                after_sha=head_sha,
+                pusher_ref=author_ref,
+            )
+        )
+        branch_heads[branch] = head_sha
+    return tuple(pushes)
+
+
+def _sample_updates(
+    people_rng: random.Random,
+    created_at: datetime,
+    end: datetime,
+    owner_ref: str,
+    creator_ref: str,
+) -> tuple[TicketUpdate, ...]:
+    """Zero to two sample field updates between ``created_at`` and ``end``, by the owner or the creator.
+
+    Only the field name is recorded, never its contents.
+    """
+    count = people_rng.choices((0, 1, 2), weights=(55, 30, 15))[0]
+    span = end - created_at
+    updates = [
+        TicketUpdate(
+            at=created_at + span * people_rng.random(),
+            field=people_rng.choice(_UPDATE_FIELDS),
+            actor_ref=people_rng.choice((owner_ref, creator_ref)),
+        )
+        for _ in range(count)
+    ]
+    return tuple(sorted(updates, key=lambda update: update.at))
+
 
 def _scenario_items(sync_local: datetime) -> list[_DraftItem]:
     """Hand-written sample situations so the preview always shows each kind of team-level risk."""
@@ -216,6 +354,7 @@ def generate_demo_activity(now_utc: datetime) -> TeamActivity:
     cutoff = sync_local.astimezone(timezone.utc)
     connected_on = sync_date - timedelta(days=DEMO_HISTORY_DAYS)
     rng = random.Random(DEMO_SEED)
+    people_rng = random.Random(DEMO_PEOPLE_SEED)  # who-did-what only; never use the original rng for this
 
     projects = tuple(
         Project(
@@ -260,7 +399,12 @@ def generate_demo_activity(now_utc: datetime) -> TeamActivity:
         if utc(draft.events[0][0]) >= cutoff:
             continue  # created after the latest sync: not visible yet
         key = f"DEMO-{index}"
-        history = tuple(StatusChange(utc(t), s) for t, s in draft.events if utc(t) < cutoff)
+        qa_ref = people_rng.choice(_QA_REFS)
+        creator_pool = _QA_REFS if draft.item_type == ItemType.BUG else _PERSON_REFS
+        creator_ref = people_rng.choice(creator_pool)
+        history = _attributed_history(draft.events, cutoff, creator_ref, draft.person_ref, qa_ref)
+        end = history[-1].at if history[-1].status == WorkStatus.DONE else cutoff
+        updates = _sample_updates(people_rng, history[0].at, end, draft.person_ref, creator_ref)
         work_items.append(
             WorkItem(
                 key=key,
@@ -270,6 +414,9 @@ def generate_demo_activity(now_utc: datetime) -> TeamActivity:
                 created_at=history[0].at,
                 history=history,
                 assignee_ref=draft.person_ref,
+                creator_ref=creator_ref,
+                assignment_history=(AssigneeChange(history[0].at, draft.person_ref, creator_ref),),
+                updates=updates,
             )
         )
 
@@ -297,19 +444,27 @@ def generate_demo_activity(now_utc: datetime) -> TeamActivity:
                     first_review = opened + (merged - opened) * 0.6
                 if opened >= cutoff:
                     continue
+                visible_first_review = first_review if first_review is not None and first_review < cutoff else None
+                visible_merged = merged if merged is not None and merged < cutoff else None
+                reviews, merged_by_ref = _review_outcome(
+                    people_rng, draft.person_ref, visible_first_review, visible_merged
+                )
                 pull_requests.append(
                     PullRequest(
                         number=pr_number,
                         title=f"{key}: {draft.title}",
                         project_key=draft.project_key,
                         opened_at=opened,
-                        first_review_at=first_review if first_review is not None and first_review < cutoff else None,
-                        merged_at=merged if merged is not None and merged < cutoff else None,
+                        first_review_at=visible_first_review,
+                        merged_at=visible_merged,
                         author_ref=draft.person_ref,
+                        reviews=reviews,
+                        merged_by_ref=merged_by_ref,
                     )
                 )
 
     commits.sort(key=lambda c: c.committed_at)
+    pushes = _pushes_from_commits(commits, tz, cutoff, people_rng)
     return TeamActivity(
         organization_name=DEMO_ORGANIZATION_NAME,
         team_id=DEMO_TEAM_ID,
@@ -322,6 +477,8 @@ def generate_demo_activity(now_utc: datetime) -> TeamActivity:
         work_items=tuple(work_items),
         pull_requests=tuple(pull_requests),
         commits=tuple(commits),
+        pushes=pushes,
+        people=_DEVELOPERS + _QA_ENGINEERS,
     )
 
 

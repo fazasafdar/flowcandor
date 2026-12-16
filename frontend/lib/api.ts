@@ -1,3 +1,4 @@
+import type { PeopleResponse, PeriodCode, PersonActivityResponse } from "./peopleTypes";
 import type { DateRange, OverviewResponse } from "./types";
 
 /** The client preview serves one sample team. Real team IDs come from authentication later. */
@@ -13,15 +14,16 @@ export class ApiError extends Error {
 const UNAVAILABLE =
   "The FlowCandor data service is not responding. Make sure the backend is running, then try again.";
 
-export async function fetchOverview(range: Partial<DateRange>, signal?: AbortSignal): Promise<OverviewResponse> {
-  const params = new URLSearchParams();
-  if (range.start) params.set("start", range.start);
-  if (range.end) params.set("end", range.end);
-  const query = params.size ? `?${params}` : "";
+/** The team's part of every API address, for example "/api/v1/teams/demo-team". */
+function teamPath(): string {
+  return `/api/v1/teams/${encodeURIComponent(TEAM_ID)}`;
+}
 
+/** Sends a GET request and returns the JSON answer. Every page uses this, so errors are handled one way. */
+async function getJson<T>(path: string, signal?: AbortSignal): Promise<T> {
   let response: Response;
   try {
-    response = await fetch(`/api/v1/teams/${encodeURIComponent(TEAM_ID)}/overview${query}`, {
+    response = await fetch(path, {
       signal,
       headers: { Accept: "application/json" },
       cache: "no-store",
@@ -42,5 +44,30 @@ export async function fetchOverview(range: Partial<DateRange>, signal?: AbortSig
     }
     throw new ApiError(message, response.status);
   }
-  return (await response.json()) as OverviewResponse;
+  return (await response.json()) as T;
+}
+
+export async function fetchOverview(range: Partial<DateRange>, signal?: AbortSignal): Promise<OverviewResponse> {
+  const params = new URLSearchParams();
+  if (range.start) params.set("start", range.start);
+  if (range.end) params.set("end", range.end);
+  const query = params.size ? `?${params}` : "";
+  return getJson<OverviewResponse>(`${teamPath()}/overview${query}`, signal);
+}
+
+/** The CEO's selector list: confirmed people, sorted by name, with no activity numbers. */
+export function fetchPeople(signal?: AbortSignal): Promise<PeopleResponse> {
+  return getJson<PeopleResponse>(`${teamPath()}/people`, signal);
+}
+
+/** One person's activity for one period: summary, current work and one page of records (50 per page). */
+export function fetchPersonActivity(
+  personRef: string,
+  period: PeriodCode,
+  page = 1,
+  signal?: AbortSignal,
+): Promise<PersonActivityResponse> {
+  const params = new URLSearchParams({ period, page: String(page) });
+  const path = `${teamPath()}/people/${encodeURIComponent(personRef)}/activity?${params}`;
+  return getJson<PersonActivityResponse>(path, signal);
 }

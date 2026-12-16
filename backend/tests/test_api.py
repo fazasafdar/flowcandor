@@ -66,5 +66,6 @@ def test_unknown_team_returns_404(client):
 
 def test_response_contains_no_person_identifiers(client):
     text = client.get(URL, params={"start": "2026-05-01", "end": "2026-11-10"}).text
-    assert "sample-developer" not in text
+    for marker in ("sample-developer", "demo-dev", "demo-qa", "Demo Developer", "Demo QA"):
+        assert marker not in text
     assert "assignee" not in text and "author" not in text

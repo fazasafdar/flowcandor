@@ -28,6 +28,12 @@
   --serious-wash: #fdf1ea;
   --warning-text: #7f5400;
   --warning-wash: #fef5e0;
+  --pill-progress-text: #1c5cab;
+  --pill-progress-wash: #e8f1fc;
+  --pill-qa-text: #9e4a1d;
+  --pill-qa-wash: #fdf1ea;
+  --pill-done-text: #1d6b1d;
+  --pill-done-wash: #e8f5e8;
   --sample-text: #3d2f9e;
   --sample-wash: #efedfc;
   --sample-border: #d8d3f7;
@@ -63,6 +69,12 @@
     --serious-wash: rgba(236, 131, 90, 0.14);
     --warning-text: #f6c55a;
     --warning-wash: rgba(250, 178, 25, 0.12);
+    --pill-progress-text: #86b6ef;
+    --pill-progress-wash: rgba(57, 135, 229, 0.16);
+    --pill-qa-text: #f2a37f;
+    --pill-qa-wash: rgba(236, 131, 90, 0.14);
+    --pill-done-text: #7fd17f;
+    --pill-done-wash: rgba(12, 163, 12, 0.14);
     --sample-text: #c9c3f6;
     --sample-wash: rgba(144, 133, 233, 0.14);
     --sample-border: rgba(144, 133, 233, 0.3);
@@ -838,6 +850,25 @@ input {
   font-weight: 600;
 }
 
+.status--in_progress,
+.status--in_review {
+  background: var(--pill-progress-wash);
+  border-color: transparent;
+  color: var(--pill-progress-text);
+}
+
+.status--in_qa {
+  background: var(--pill-qa-wash);
+  border-color: transparent;
+  color: var(--pill-qa-text);
+}
+
+.status--done {
+  background: var(--pill-done-wash);
+  border-color: transparent;
+  color: var(--pill-done-text);
+}
+
 /* ---------- Risks ---------- */
 
 .risks {
@@ -1114,4 +1145,145 @@ input {
   .tile__value {
     font-size: 24px;
   }
+}
+
+/* Main menu in the app bar */
+.main-nav {
+  display: flex;
+  gap: 4px;
+  margin-left: 24px;
+}
+
+.main-nav__link {
+  padding: 6px 12px;
+  border-radius: 6px;
+  color: inherit;
+  text-decoration: none;
+  font-size: 14px;
+  opacity: 0.75;
+}
+
+.main-nav__link:hover {
+  opacity: 1;
+  background: rgba(127, 127, 127, 0.12);
+}
+
+.main-nav__link[aria-current="page"] {
+  opacity: 1;
+  font-weight: 600;
+  background: rgba(127, 127, 127, 0.16);
+}
+
+/* People page */
+.people-page {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.people-page__header h1 {
+  margin: 0;
+}
+
+.people-page__header p {
+  margin: 4px 0 0;
+  opacity: 0.75;
+}
+
+.people-picker {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-width: 320px;
+}
+
+.people-picker__label {
+  font-size: 12px;
+  font-weight: 600;
+  opacity: 0.75;
+}
+
+.people-picker__select {
+  height: 44px;
+  padding: 0 12px;
+  border: 1px solid rgba(127, 127, 127, 0.4);
+  border-radius: 8px;
+  font: inherit;
+}
+
+.people-picker__status {
+  margin: 0;
+  font-size: 14px;
+}
+
+/* People page: activity */
+.person-activity {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.person-summary {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.person-summary__title {
+  margin: 8px 0 0;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.person-summary__note {
+  margin: 0;
+  font-size: 12px;
+  opacity: 0.75;
+}
+
+.period-window {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.period-window__dates {
+  margin: 0;
+  font-size: 14px;
+}
+
+/* People page: tables */
+.table-scroll {
+  overflow-x: auto;
+}
+
+.people-table {
+  width: 100%;
+  min-width: 640px;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.people-table th {
+  padding: 8px 12px;
+  border-bottom: 1px solid rgba(127, 127, 127, 0.25);
+  text-align: left;
+  font-size: 12px;
+  font-weight: 600;
+  opacity: 0.75;
+}
+
+.people-table td {
+  padding: 10px 12px;
+  border-bottom: 1px solid rgba(127, 127, 127, 0.15);
+  vertical-align: top;
+}
+
+.people-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.people-table__key {
+  font-weight: 600;
+  white-space: nowrap;
 }

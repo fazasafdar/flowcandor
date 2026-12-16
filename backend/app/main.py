@@ -10,6 +10,8 @@ from fastapi import FastAPI
 
 from app.api.overview import router as overview_router
 
+from app.api.people import router as people_router
+
 
 def create_app() -> FastAPI:
     app = FastAPI(
@@ -23,6 +25,7 @@ def create_app() -> FastAPI:
         return {"status": "ok", "data_source": "demo"}
 
     app.include_router(overview_router)
+    app.include_router(people_router)
     return app
 
 

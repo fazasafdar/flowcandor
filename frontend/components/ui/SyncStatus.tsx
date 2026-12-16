@@ -1,8 +1,15 @@
 import { formatDate, formatTimestamp } from "../../lib/dates";
-import type { OverviewMeta } from "../../lib/types";
-import { ClockIcon } from "../ui/Icons";
+import type { AvailableRange } from "../../lib/types";
+import { ClockIcon } from "./Icons";
 
-export function SyncStatus({ meta }: { meta: OverviewMeta }) {
+/** What the sync line needs. The Overview's and the People page's responses both have these fields. */
+export interface SyncInfo {
+  timezone: string;
+  last_successful_sync_at: string;
+  available_range: AvailableRange;
+}
+
+export function SyncStatus({ meta }: { meta: SyncInfo }) {
   const { available_range: available } = meta;
   return (
     <div className="sync" aria-label="Data freshness">

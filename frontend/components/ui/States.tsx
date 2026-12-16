@@ -23,11 +23,19 @@ export function DashboardSkeleton() {
   );
 }
 
-export function ErrorState({ message, onRetry }: { message: string; onRetry: () => void }) {
+export function ErrorState({
+  message,
+  onRetry,
+  title = "The overview could not be loaded",
+}: {
+  message: string;
+  onRetry: () => void;
+  title?: string;
+}) {
   return (
     <div className="state state--error" role="alert">
       <AlertIcon width={28} height={28} />
-      <h2 className="state__title">The overview could not be loaded</h2>
+      <h2 className="state__title">{title}</h2>
       <p className="state__message">{message}</p>
       <button type="button" className="button button--primary" onClick={onRetry}>
         <RefreshIcon /> Try again

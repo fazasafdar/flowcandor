@@ -182,7 +182,7 @@ Next steps:
 ## 13. Addendum — Decisions Approved After v4
 
 > **Not part of the original Word document.** Recorded 2026-11-10 from decisions approved by the product owner;
-> Sections 13.4 and 13.5 updated 2026-11-12.
+> Sections 13.4 and 13.5 updated 2026-11-12; Section 13.5 updated again 2026-11-19 and 2026-11-20.
 > Sections 1–12 above are unchanged. Where an item below changes or narrows Sections 1–12, the item below is
 > the product owner's later decision. Points that are still unresolved are listed as open questions in `CLAUDE.md`.
 
@@ -236,7 +236,16 @@ Next steps:
   in Section 3.1. It keeps the items listed there (including review turnaround time and current work in
   progress) and adds the items below.
 - The CEO/director can select any individual developer, project-team member or QA team member and view their
-  factual GitHub and Jira activity.
+  factual GitHub and Jira activity (approved 2026-11-19 for who appears):
+  - Each sync finds everyone with GitHub or Jira activity in the team's connected GitHub organization or
+    Jira project.
+  - The admin confirms which of those people are team members, during onboarding and later. Only confirmed team
+    members appear in the CEO's selector.
+  - People found later who are not yet confirmed are shown to the admin for review.
+  - The admin can exclude automated accounts (bots) and people who are not on the team, and links each confirmed
+    person's GitHub and Jira accounts.
+  - Removing a person (approved 2026-11-20) only hides them from the CEO's selector. Their past activity
+    records are kept, team totals for earlier periods stay unchanged, and the removal can be undone.  
 - **GitHub activity:**
   - Commits and pushes.
   - Pull requests opened.
@@ -251,6 +260,17 @@ Next steps:
   - Outstanding tickets.
   - QA-related tasks and activity, based on the team's configured QA/Done status mapping (Section 10).
   - Actual ticket records with dates and statuses.
+- **Whose work it is (approved 2026-11-19):** every person's profile shows all of their own work: the work
+  assigned to them and every action they personally took in GitHub or Jira.
+  - Commits, pushes, PRs opened, PRs reviewed and tickets created appear for the person who did them.
+  - A merged PR appears for its author and for the person who merged it.
+  - Tickets completed count for the person the ticket was assigned to when it reached Done.
+  - Tickets updated and status changes appear for the person who made the change (for example, a QA tester
+    who moves a ticket to Done), with the date and the status.
+  - Outstanding tickets appear for the person they are currently assigned to.
+  - QA activity covers QA tickets assigned to the person and every QA status change they made.
+  - One record can appear on more than one profile, each labelled with that person's part (for example,
+    "assigned, completed" or "moved to Done").
 - For the selected period (Section 13.4), the view shows both **numerical summaries** and the **actual
   underlying activity records** the summaries are counted from.
 - All numbers are calculated by the backend/database, not by AI (Sections 5 and 12).

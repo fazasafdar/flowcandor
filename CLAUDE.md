@@ -14,7 +14,8 @@ Instructions for Claude Code when working in this repository. Read this file bef
   **PRD Section 13** is an addendum recording decisions approved after v4.
 - **Decisions approved after v4** are recorded in this file and in PRD Section 13: *Organization and team structure*,
   *Organization reporting timezone*, *Data synchronization*, *Slack data handling and retention*,
-  *Historical reporting*, *Individual employee activity reporting* and *Sample/demo data*. They add to the PRD.
+  *Historical reporting*, *Individual employee activity reporting*, *Individual activity API* and
+  *Sample/demo data*. They add to the PRD.
   Where one appears to conflict with the PRD, ask before implementing (see *Open questions*).
 
 ## What FlowCandor is
@@ -140,6 +141,10 @@ Do not replace any of these, or add a major framework, service or infrastructure
 - **Jira status mapping** (which statuses count as QA and Done) is configured per team at onboarding. Never hard-code it.
 - **Resilience:** use centralized retry and backoff with graceful degradation. Temporary source failures must
   produce a visible warning, never silent data loss.
+- **GitHub pushes:** pushes come from the GitHub Events API, which only keeps recent events. Since a 2025
+  GitHub change, push events no longer include commit counts or summaries, only identifiers; look up commit
+  details separately. Collect pushes on every daily sync. If a long sync outage means pushes can no longer be
+  retrieved, show a visible warning (see *Resilience*); never lose them silently.
 
 ## Organization and team structure (approved decision, supplements the PRD)
 
@@ -221,6 +226,19 @@ Do not replace any of these, or add a major framework, service or infrastructure
 - The CEO/director can **select any individual developer, project-team member or QA team member** and view their
   factual GitHub and Jira activity. Show one person at a time. Never order the people list by activity volume
   (see *Evidence, not judgment*).
+  - **Who appears in the selector (approved 2026-11-19):** automatic discovery plus admin confirmation.
+    - Each sync finds everyone with GitHub or Jira activity in the team's connected GitHub organization or
+      Jira project.
+    - The admin confirms which of those people are team members, during onboarding and later. **Only confirmed
+      team members appear in the CEO's selector.**
+    - People found later who are not yet confirmed are shown to the admin for review, so nobody is missed
+      silently.
+    - The admin can exclude automated accounts (bots) and people who are not on the team.
+    - **Removing a person (approved 2026-11-20):** the admin can remove a confirmed person at any time.
+      Removal only hides them from the CEO's selector. Their past activity records are kept, team totals
+      for earlier periods stay unchanged, and the removal can be undone. Removal never deletes data.
+    - When confirming a person, the admin links that person's GitHub and Jira accounts.
+    - Lists shown to the admin are never ordered by activity volume.
 - **GitHub activity:**
   - Commits and pushes.
   - Pull requests opened.
@@ -235,6 +253,17 @@ Do not replace any of these, or add a major framework, service or infrastructure
   - Outstanding tickets.
   - QA-related tasks and activity, using the team's configured QA/Done status mapping (never hard-coded).
   - Actual ticket records with dates and statuses.
+- **Whose work it is (approved 2026-11-19):** every person's profile shows all of their own work: the work
+  assigned to them and every action they personally took in GitHub or Jira.
+  - Commits, pushes, PRs opened, PRs reviewed and tickets created appear for the person who did them.
+  - A merged PR appears for its author and for the person who merged it.
+  - Tickets completed count for the person the ticket was assigned to when it reached Done.
+  - Tickets updated and status changes appear for the person who made the change (for example, a QA tester
+    who moves a ticket to Done), with the date and the status.
+  - Outstanding tickets appear for the person they are currently assigned to.
+  - QA activity covers QA tickets assigned to the person and every QA status change they made.
+  - One record can appear on more than one profile, each labelled with that person's part (for example,
+    "assigned, completed" or "moved to Done").
 - **Period filters:** last 7 days, 14 days, 30 days, 3 months, 6 months and 12 months (see *Historical reporting*).
 - For the selected period, show both **numerical summaries** and the **actual underlying records** the
   summaries are counted from. The backend/database calculates every number. AI never does.
@@ -244,8 +273,180 @@ Do not replace any of these, or add a major framework, service or infrastructure
   - Never use AI to judge employee performance.
   - Individual reporting covers **GitHub and Jira only**. Never use Slack for individual reporting; Slack
     reporting stays **team-level only**.
+- **Approved domain-model additions (2026-11-20, built and tested 2026-11-30)** in
+  `backend/app/domain/models.py`, to record who did what. These are Python data shapes, not database tables
+  (tables are designed with the product owner first). Every "who" field holds a `Person.ref`; `None` means the
+  source did not say and is shown as unknown, never guessed.
+  1. `Person`: stable `ref`, `display_name` and `status` (`PersonStatus`: `pending`, `confirmed` or `removed`;
+     defaults to `pending`). Only `confirmed` people appear in the CEO's selector.
+  2. `StatusChange.actor_ref`: who made each ticket status change.
+  3. `WorkItem.creator_ref`: who created each ticket.
+  4. `WorkItem.assignment_history` (`AssigneeChange`: when, assignee, who made the change) and
+     `WorkItem.assignee_as_of(moment)`. Completion credit uses the assignee at the moment of Done; the current
+     `assignee_ref` is never used as a guess.
+  5. `WorkItem.updates` (`TicketUpdate`: when, field name, who). Field contents are never stored.
+  6. `PullRequest.reviews` (`Review`: when, `ReviewResult`, reviewer). Results: `approved`,
+     `changes_requested`, `commented`, `dismissed`. Review comment text is never stored.
+  7. `PullRequest.merged_by_ref`. A merger without a merge time is rejected.
+  8. `TeamActivity.people`, with `selectable_people()` (confirmed) and `people_needing_review()` (pending),
+     both sorted by name, never by activity. Duplicate person refs are rejected.
+  9. `Push` (`event_id`, `pushed_at`, `project_key`, `branch`, `before_sha`, `after_sha`, `pusher_ref`) and
+     `TeamActivity.pushes`. `event_id` keeps re-runs from storing the same push twice.
+  10. `ReviewRequest` (`requested_at`, `reviewer_ref`, `requested_by_ref`) and `PullRequest.review_requests`
+      (approved and built 2026-12-07). Every request is kept as a fact, including repeat requests to the same
+      person. A request to a whole team has `reviewer_ref = None` and counts for no one.
+  11. `PullRequest.is_draft` (default `False`) and `PullRequest.ready_for_review_at` (when it left draft;
+      `None` = never a draft), approved and built 2026-12-07. `review_wait_started_at()` returns `None` for a
+      draft, otherwise `ready_for_review_at`, otherwise `opened_at`. A ready time earlier than the opened time
+      is rejected. Tests: `backend/tests/test_pull_request_review_wait.py`.
+  New fields have defaults so existing code and tests keep working.    
 - Tests must cover: summary counts matching the underlying records, period boundaries in the reporting
   timezone, the connection-date limit, and tenant isolation of individual records.
+
+## Individual activity API (approved design 2026-12-01, built)
+
+Follows the style of the Overview API (`/api/v1/teams/{team_id}/overview`). Two endpoints: the selector list loads
+once, and the activity endpoint loads one person at a time (no side-by-side comparison).
+
+- **`GET /api/v1/teams/{team_id}/people`**: the CEO's selector list.
+  - **Confirmed people only**, sorted by display name.
+  - Each person: `ref` and `display_name` only. **No activity numbers in the list**: names with counts beside
+    them would work as a ranking.
+  - Includes `meta.data_source` (`kind = "demo"` for sample data).
+  - **Selector default (approved 2026-12-15):** the People page opens with a "Choose a person" placeholder and
+    nobody selected. No person is preselected, so no one is put first, and no activity loads until the CEO
+    chooses.
+  - **Page address (approved 2026-12-15, normal practice):** the selected person and period are kept in the web
+    address, for example `/people/demo-qa-1?period=30d`, so Back, refresh, bookmarks and shared links show the
+    same view. `/people` alone shows the selector with nobody chosen.
+  - **Default period (approved 2026-12-15):** 7 days, the same as the Overview, so totals on both pages cover
+    the same dates. A missing or unknown period in the address shows 7 days, not an error page.
+  - **Period when switching people (approved 2026-12-15, normal practice):** a period the CEO has chosen stays
+    when they switch to another person, so people are viewed over the same dates. 7 days applies only when no
+    period has been chosen yet.   
+- **`GET /api/v1/teams/{team_id}/people/{person_ref}/activity?period=30d&page=1`**: one person's activity for
+  one period.
+  - `period`: `7d`, `14d`, `30d`, `3m`, `6m` or `12m`. The **backend** calculates the window (exact day counts,
+    end date included, organization's reporting timezone; see *Historical reporting*). The frontend never
+    calculates period boundaries.
+  - `page`: optional, default 1. **Page size: 50 records.**
+  - Response sections:
+    - `meta`: data source (sample-data label), the exact window (start, end, number of days), the connection
+      date, the last successful sync time, and notes (such as "History starts on…").
+    - `person`: `ref` and `display_name`.
+    - `summary`: commits, pushes, PRs opened, PRs merged (as author), PRs merged for others, PRs reviewed,
+      tickets created, tickets completed, tickets updated, QA actions, the two review turnaround figures (see
+      *Review turnaround time* below), plus outstanding tickets and work in progress. Outstanding tickets and
+      work in progress are a **snapshot as of the last sync**, labelled as such, not period counts.
+    - `records`: the underlying activities for the period, **newest first, one page at a time**, with
+      `total_records`, `page` and `page_size`. Each record has: date and time, source (GitHub or Jira), what
+      happened, the reference (commit ID, PR number or ticket key), the title, the status, and this person's
+      part (for example "assigned, completed" or "moved to Done").
+  - **Pagination (approved 2026-12-01, the normal dashboard pattern):** the summary plus the first page of
+    records come in one response; further pages are requested with `page`. Page numbers (not cursors) are
+    used because data changes only at the daily sync or a manual Sync Now, so pages do not shift while the
+    CEO browses.
+  - **Summary and records come from the same full record set**, using the same query and filters as the
+    pages. The summary is never counted from the current page only, and never counted separately. A test
+    proves each summary number equals the matching count over the full record set, and that `total_records`
+    equals the full record count.
+- **Counting rules:** an activity counts in a period if it happened inside the window.
+
+  | Number | Counts |
+  |---|---|
+  | Commits / pushes / PRs opened | By this person, in the window |
+  | PRs merged (as author) | This person's PRs merged in the window |
+  | PRs merged for others | PRs this person merged, written by someone else, in the window |
+  | PRs reviewed | Reviews this person submitted in the window |
+  | Tickets created | Tickets this person created in the window |
+  | Tickets completed | Tickets that reached Done in the window while assigned to this person |
+  | Tickets updated | Different tickets where this person changed a status, an assignment or a field in the window (a ticket counts once, however many changes) |
+  | QA actions | Status changes this person made into or out of the team's configured QA status(es) in the window |
+  | Outstanding / work in progress | Open tickets assigned to them as of the last sync (a snapshot, not a period count) |
+
+- **Activity records (approved 2026-12-07):** the evidence behind every summary number, built in
+  `backend/app/services/person_activity.py`.
+  - **One record per event per person.** If a person had several parts in one event, the parts are combined on
+    one record (for example "assigned, completed, moved to Done"). One event can appear on several profiles,
+    each showing that person's parts.
+  - **Nine kinds.** GitHub: `commit` (author), `push` (pushed), `pr_opened` (author), `pr_merged` (author
+    and/or merged), `pr_review` (reviewer; status = review result). Jira: `ticket_created` (created),
+    `ticket_status_changed` (the person who moved it, and the assignee at that moment if it reached Done:
+    "assigned, completed"), `ticket_reassigned` (reassigned), `ticket_field_updated` (updated *field name*).
+  - Commit records show the short commit ID and project. Commit messages are never stored.
+  - A ticket's first history entry is its creation (`ticket_created`), not a status change.
+  - **QA actions** are status-change records this person made into or out of In QA (`WorkStatus.IN_QA` is the
+    team's configured QA mapping).
+  - Unknown people (`None`) are never guessed: an event with no known actor creates no record for that role.
+  - **Tickets completed** and **tickets updated** count different tickets. A ticket completed twice shows two
+    records but counts once.
+  - An assignment made at the moment a ticket is created is part of creating it, not a `ticket_reassigned`
+    record. A status "change" to the status a ticket already had is not a move and creates no record.
+  - Built and tested 2026-12-08 in `backend/app/services/person_activity.py`: `build_records()` (all nine
+    kinds, newest first, ties broken by kind and reference so pages are stable), `records_in_window()` (start
+    included, end excluded), `summarize()` (the ten period numbers), `paginate()` (50 per page; a page past the
+    end is empty but keeps the total; page numbers start at 1) and `current_work()` (open tickets assigned to the
+    person now, most urgent first, with outstanding and work-in-progress counted from that list). Tests:
+    `backend/tests/test_person_activity_*.py` and `backend/tests/test_activity_record.py`.  
+    
+
+- **Errors:**
+
+  | Situation | Response |
+  |---|---|
+  | Unknown team | 404, the same as the Overview |
+  | Unknown person, or a person who is pending or removed | 404. Only confirmed people can be viewed, so a removed person's profile cannot be opened by typing its URL. A person in another team is also 404, so their existence is not revealed |
+  | Unknown period code, or a page number below 1 | 422 (approved 2026-12-14): FastAPI's automatic parameter check, the same as the Overview. The message lists the valid codes |
+
+- **Review turnaround time (approved 2026-12-07):** two separate figures, each clearly labelled.
+  - **Waiting time for review on their PRs:** for each PR this person authored, the time from when it became
+    **ready for review** (opened as a non-draft, or switched from draft to ready) to the **first review by
+    someone other than the author**.
+  - **Time to give a review when asked:** for each review request made to this person, the time from the
+    **request** to this person's **first review** of that PR.
+  - A PR or request counts in a period if its first review happened inside the window.
+  - Show the **median** and the **number of PRs or requests it is based on** (for example, "median 26 h, from
+    8 PRs").
+  - If nothing qualifies in the period, show "No data for this period", never 0.
+  - Facts only: no colours, no "good" or "slow" labels and no team comparison.
+  - **Domain-model addition (approved and built 2026-12-07):** see items 10 and 11 in *Individual employee
+    activity reporting*. Waiting time starts at `PullRequest.review_wait_started_at()`. "Time to give a review
+    when asked" measures from the **first** request to that person on that PR.
+  - **PRs still waiting for a first review (approved 2026-12-07):** they have no end time, so they are not in
+    the median. Show them next to it as a plain fact, a snapshot as of the last sync: the number of this
+    person's open, ready-for-review PRs with no review from anyone else yet, and how long the oldest has
+    waited (for example, "2 PRs still waiting for a first review (oldest: 5 days)"). Draft PRs are not
+    counted, because they are not waiting for anyone.
+
+## Dashboard page structure (approved 2026-12-07, built together with build step 6)
+
+Normal dashboard practice: the landing page summarizes; details are one click away. This follows PRD 3.1
+(Overview as landing page; Developer profiles, QA view and Team health signals one click away) and PRD 11
+(the director sees the overview in under 10 seconds).
+
+- **Top menu:** Overview · People · Work · QA. *Team health* is added when Slack team-level signals are built.
+- **Overview (landing page):** five blocks, nothing else:
+  1. Title, period buttons, and **one line** of data status (last sync and history start; full sync details
+     on hover).
+  2. The six headline figure cards. **Each card is clickable** and opens the page with the evidence behind it.
+  3. The team activity chart. Days without data stay visible and empty, never hidden.
+  4. The **top 3** team-level blockers and risks (highest severity first) with a "See all" link.
+  5. The "Evidence, not judgment" footer.
+- **Same period buttons on every page (approved 2026-12-07):** 7d, 14d, 30d, 3m, 6m and 12m, using the
+  exact day counts in *Historical reporting*. The Overview also keeps **Custom**. The Overview's former
+  "1 month" becomes "30 days", and "3 months" is added, so totals on different pages always cover the
+  same dates.
+- **People:** the individual activity view (see *Individual activity API*).
+- **Work:** completed and outstanding work, and active projects with work in progress (moved from the Overview).
+- **QA:** QA activity and testing status, its chart, and work waiting in QA (moved from the Overview).
+- Moving a section changes where it is shown, not how it is calculated. No figure, rule or label changes.
+- **Ticket status pills (approved 2026-12-16, normal practice as in Jira):** one shared `StatusPill`
+  (`components/ui/StatusPill.tsx`) on every page. To do is plain grey; In progress and In review are blue; In QA
+  is orange; Done is green; Blocked is red and bold, so it stands out most. Colours use the `--pill-…` variables,
+  with light and dark values. Status colours describe a ticket's place in the workflow, never a person.
+- **Build order for the individual view (approved 2026-12-07, normal "thin end-to-end version first"
+  practice):** period window → one person's records and summary → API endpoints → frontend (menu, page
+  structure, People page) → then review turnaround figures and the sample data they need.
 
 ## Sample/demo data (approved for the client preview)
 
@@ -254,6 +455,20 @@ Do not replace any of these, or add a major framework, service or infrastructure
   and in the UI (a persistent banner). Never present it as real GitHub, Jira or employee activity.
 - Sample data uses fictional projects and `DEMO-` item keys. It contains no real people. The Overview exposes no
   individual identifiers.
+- **Fictional sample people (approved 2026-11-19)** may be used for the individual activity view preview:
+  - Names are clearly fictional placeholders, such as "Demo Developer 1" and "Demo QA 1".
+  - Account references use `demo-` placeholders (for example, `demo-dev-1`). Never use real names, GitHub
+    logins, Jira accounts or email addresses.
+  - The sample-data banner and `meta.data_source.kind = "demo"` apply to the individual activity view too.
+- **Sample team and who-did-what (built 2026-11-30):** 5 developers (`demo-dev-1`…`5`) and 2 QA engineers
+  (`demo-qa-1`, `demo-qa-2`), all confirmed. Sample-only simulation rules: bugs are created by QA, stories and tasks
+  by developers; each ticket is assigned to its owning developer at creation; leaving QA (passing or returning work)
+  is done by the ticket's QA engineer, every other status change by the owner; each reviewed PR has one review by a
+  developer other than the author, who also merges it; one push per person, per project, per local day; 0–2 field
+  updates per ticket by the owner or creator. These are sample-data rules, not product rules.
+  - **Keep the original sample sequence stable.** All who-did-what choices use the separate `people_rng`
+    (`DEMO_PEOPLE_SEED`). Never add calls to the original `rng`, and never change the number of developers in
+    `_PERSON_REFS`: either would change every Overview figure and break its fixtures.
 - Sample data stays behind the `ActivityRepository` interface so a real GitHub/Jira repository can replace it
   without changing the API or the UI.
 
@@ -296,6 +511,7 @@ docs/       PRD.md
 - **Tests:** backend `.venv\Scripts\python -m pytest`; frontend `npm test`, `npm run typecheck`, `npm run build`.
 - **API:** `GET /api/v1/teams/{team_id}/overview?start=YYYY-MM-DD&end=YYYY-MM-DD` (dates in the organization's
   reporting timezone; the default is the last 7 days). `GET /api/health`. The sample team ID is `demo-team`.
+  Also built: the people and person-activity endpoints (see *Individual activity API*).
 - **Sample-data fixture:** `frontend/tests/fixtures/overview-7d.json` is a real API response, generated at a
   fixed date. Regenerate it if the API contract changes.
 - `frontend/AGENTS.md` is generated by `next dev` and recreated automatically. Leave it.
@@ -387,7 +603,13 @@ docs/       PRD.md
     boundary for isolation? Does the schema need an `organization_id` alongside `team_id` on every table?
 13. **Changing the reporting timezone.** Can an organization change its timezone after onboarding? If so,
     how are the day boundaries of earlier daily reports treated?
-14. **Who appears in the individual activity selector.** The approved requirement covers "any individual
-    developer, project-team member or QA team member". What makes someone a "project-team member", beyond
-    developers and QA? How should a person who appears in only one tool (GitHub but not Jira, or the reverse)
-    be shown?
+14. **Who appears in the individual activity selector.** *Partly answered:* automatic discovery plus admin
+    confirmation; only confirmed team members appear in the CEO's selector (approved 2026-11-19; see
+    *Individual employee activity reporting*). Still open:
+    (a) Should FlowCandor suggest GitHub–Jira account matches (for example, by email address), or does the
+    admin always link accounts by hand?
+    (b) Should likely bots be flagged automatically? If so, how?
+    (c) Is activity from people who are not yet confirmed still stored (so that a person confirmed later shows
+    their earlier history), or is it discarded? How does this fit the transparency notice (PRD Section 6)?
+    (d) How is a confirmed person who uses only one tool (GitHub but not Jira, or the reverse) shown?
+15. **Review turnaround time.** *Answered 2026-12-07:* see *Review turnaround time* in *Individual activity API*.  

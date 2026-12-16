@@ -17,14 +17,29 @@ export interface DataSource {
   disclaimer: string;
 }
 
+export interface AvailableRange {
+  earliest: string;
+  latest: string;
+  connected_on: string;
+  history_limit_months: number;
+}
+
+export interface AppliedRange {
+  start: string;
+  end: string;
+  days: number;
+  adjusted: boolean;
+  notes: string[];
+}
+
 export interface OverviewMeta {
   organization_name: string;
   team_id: string;
   team_name: string;
   timezone: string;
   data_source: DataSource;
-  available_range: { earliest: string; latest: string; connected_on: string; history_limit_months: number };
-  applied_range: { start: string; end: string; days: number; adjusted: boolean; notes: string[] };
+  available_range: AvailableRange;
+  applied_range: AppliedRange;
   last_successful_sync_at: string;
   generated_at: string;
 }

@@ -14,6 +14,8 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 HISTORY_LIMIT_MONTHS = 12
 DEFAULT_RANGE_DAYS = 7
+#: Approved individual-activity periods: code -> exact number of days. The end date counts as one of the days.
+PERIOD_DAYS: dict[str, int] = {"7d": 7, "14d": 14, "30d": 30, "3m": 90, "6m": 180, "12m": 365}
 
 
 class InvalidDateRange(ValueError):
@@ -102,4 +104,31 @@ def resolve_window(
         latest_available=latest,
         adjusted=bool(notes),
         notes=tuple(notes),
+    )
+
+
+def resolve_period(
+    period: str,
+    *,
+    timezone_name: str,
+    connected_on: date,
+    last_sync_utc: datetime,
+) -> ReportingWindow:
+    """Turn an approved period code (``7d`` … ``12m``) into an exact reporting window.
+
+    The window ends on the date of the last successful sync (in the reporting timezone) and covers exactly
+    ``PERIOD_DAYS[period]`` days, counting that end date. ``resolve_window`` then applies the usual rules: the
+    connection-date limit (with a note), daylight saving and the sync cut-off.
+    """
+    if period not in PERIOD_DAYS:
+        raise InvalidDateRange(f"Unknown period {period!r}. Choose one of: {', '.join(PERIOD_DAYS)}.")
+    zone = reporting_zone(timezone_name)
+    _, latest = available_range(connected_on, last_sync_utc, zone)
+    start = latest - timedelta(days=PERIOD_DAYS[period] - 1)
+    return resolve_window(
+        start,
+        latest,
+        timezone_name=timezone_name,
+        connected_on=connected_on,
+        last_sync_utc=last_sync_utc,
     )
