@@ -9,6 +9,7 @@ import { SegmentedControl } from "../ui/SegmentedControl";
 import { ErrorState } from "../ui/States";
 import { PersonSummaryTiles } from "./PersonSummaryTiles";
 import { CurrentWork } from "./CurrentWork";
+import { ActivityRecords } from "./ActivityRecords";
 
 interface PersonActivityProps {
   personRef: string;
@@ -44,6 +45,7 @@ export function PersonActivity({ personRef, period, onPeriodChange }: PersonActi
           <SyncStatus meta={activity.data.meta} />
           <PersonSummaryTiles summary={activity.data.summary} />
           <CurrentWork work={activity.data.current_work} timeZone={activity.data.meta.timezone} />
+          <ActivityRecords records={activity.data.records} timeZone={activity.data.meta.timezone} />
         </>
       ) : null}
     </div>

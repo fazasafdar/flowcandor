@@ -1287,3 +1287,17 @@ input {
   font-weight: 600;
   white-space: nowrap;
 }
+
+.people-table--wide {
+  min-width: 900px;
+}
+
+.people-table__nowrap {
+  white-space: nowrap;
+}
+
+.records-footer {
+  margin: 12px 0 0;
+  font-size: 13px;
+  opacity: 0.75;
+}

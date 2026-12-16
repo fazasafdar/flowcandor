@@ -63,10 +63,22 @@ export interface CurrentWorkSummary {
   open_tickets: OpenTicketItem[];
 }
 
+/** What happened. Mirrors RecordKind in backend/app/services/person_activity.py. */
+export type RecordKind =
+  | "commit"
+  | "push"
+  | "pr_opened"
+  | "pr_merged"
+  | "pr_review"
+  | "ticket_created"
+  | "ticket_status_changed"
+  | "ticket_reassigned"
+  | "ticket_field_updated";
+
 export interface ActivityRecordItem {
   occurred_at: string;
   source: "github" | "jira";
-  kind: string; // RecordKind in person_activity.py; listed exactly when we build the records table
+  kind: RecordKind;
   reference: string;
   title: string;
   project_key: string;
