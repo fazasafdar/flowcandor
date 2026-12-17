@@ -23,6 +23,15 @@ describe("usePersonActivity", () => {
     expect(fetchPersonActivity).toHaveBeenCalledWith("demo-qa-1", "30d", 1, expect.anything());
   });
 
+  it("asks for the records page it is given", async () => {
+    vi.mocked(fetchPersonActivity).mockResolvedValue(activityResponse());
+
+    const { result } = renderHook(() => usePersonActivity("demo-qa-1", "30d", 3));
+
+    await waitFor(() => expect(result.current.status).toBe("ready"));
+    expect(fetchPersonActivity).toHaveBeenCalledWith("demo-qa-1", "30d", 3, expect.anything());
+  });
+
   it("asks again when the period changes, keeping the old figures until the new ones arrive", async () => {
     let resolveSecond: (value: PersonActivityResponse) => void = () => {};
     vi.mocked(fetchPersonActivity)

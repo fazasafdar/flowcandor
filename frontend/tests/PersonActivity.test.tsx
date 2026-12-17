@@ -15,7 +15,7 @@ afterEach(() => {
 describe("PersonActivity", () => {
   it("shows every number under its own label, in the two approved groups", async () => {
     vi.mocked(fetchPersonActivity).mockResolvedValue(activityResponse());
-    const { container } = render(<PersonActivity personRef="demo-qa-1" period="30d" onPeriodChange={vi.fn()} />);
+    const { container } = render(<PersonActivity personRef="demo-qa-1" period="30d" page={1} onPageChange={vi.fn()} onPeriodChange={vi.fn()} />);
 
     await screen.findByText("128");
 
@@ -42,7 +42,7 @@ describe("PersonActivity", () => {
   it("marks the current period and reports a new choice", async () => {
     vi.mocked(fetchPersonActivity).mockResolvedValue(activityResponse());
     const onPeriodChange = vi.fn();
-    render(<PersonActivity personRef="demo-qa-1" period="30d" onPeriodChange={onPeriodChange} />);
+    render(<PersonActivity personRef="demo-qa-1" period="30d" page={1} onPageChange={vi.fn()} onPeriodChange={onPeriodChange} />);
 
     expect(screen.getByRole("button", { name: "30 days" }).getAttribute("aria-pressed")).toBe("true");
 
@@ -53,7 +53,7 @@ describe("PersonActivity", () => {
 
     it("shows the exact dates and sync time that came with the numbers", async () => {
     vi.mocked(fetchPersonActivity).mockResolvedValue(activityResponse());
-    render(<PersonActivity personRef="demo-qa-1" period="30d" onPeriodChange={vi.fn()} />);
+    render(<PersonActivity personRef="demo-qa-1" period="30d" page={1} onPageChange={vi.fn()} onPeriodChange={vi.fn()} />);
 
     expect(await screen.findByText("15 Nov – 14 Dec 2026 · 30 days")).toBeTruthy();
 
@@ -71,14 +71,14 @@ describe("PersonActivity", () => {
       notes: ["History starts on 28 May 2026."],
     };
     vi.mocked(fetchPersonActivity).mockResolvedValue(response);
-    render(<PersonActivity personRef="demo-qa-1" period="12m" onPeriodChange={vi.fn()} />);
+    render(<PersonActivity personRef="demo-qa-1" period="12m" page={1} onPageChange={vi.fn()} onPeriodChange={vi.fn()} />);
 
     expect(await screen.findByText("History starts on 28 May 2026.")).toBeTruthy();
   });
   
   it("explains when the activity cannot be loaded, and shows no numbers", async () => {
     vi.mocked(fetchPersonActivity).mockRejectedValue(new Error("Person not found."));
-    const { container } = render(<PersonActivity personRef="demo-qa-1" period="7d" onPeriodChange={vi.fn()} />);
+    const { container } = render(<PersonActivity personRef="demo-qa-1" period="7d" page={1} onPageChange={vi.fn()} onPeriodChange={vi.fn()} />);
 
     const alert = await screen.findByRole("alert");
 

@@ -1297,7 +1297,33 @@ input {
 }
 
 .records-footer {
-  margin: 12px 0 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.records-footer__summary {
+  margin: 0;
   font-size: 13px;
   opacity: 0.75;
+}
+
+.records-footer__buttons {
+  display: flex;
+  gap: 8px;
+}
+
+.records-footer__buttons .button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.records-past-end {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
 }

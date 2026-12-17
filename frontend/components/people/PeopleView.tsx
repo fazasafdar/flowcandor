@@ -5,21 +5,24 @@ import { useRouter } from "next/navigation";
 import type { PeriodCode, PersonOption } from "../../lib/peopleTypes";
 import { DEFAULT_PERIOD, periodLabel } from "../../lib/periods";
 import { usePeople } from "../../lib/usePeople";
+import { RECORDS_PANEL_ID } from "./ActivityRecords";
 import { SampleDataBanner } from "../ui/SampleDataBanner";
 import { EmptyMessage, ErrorState } from "../ui/States";
 import { PersonActivity } from "./PersonActivity";
 
-/** The web address for one person and period, for example "/people/demo-qa-1?period=30d". */
-export function personAddress(personRef: string, period: PeriodCode): string {
-  return `/people/${encodeURIComponent(personRef)}?period=${period}`;
+/** The web address for one person, period and records page, for example "/people/demo-qa-1?period=30d&page=2". */
+export function personAddress(personRef: string, period: PeriodCode, page = 1): string {
+  const pagePart = page > 1 ? `&page=${page}` : "";
+  return `/people/${encodeURIComponent(personRef)}?period=${period}${pagePart}`;
 }
 
 interface PeopleViewProps {
   personRef?: string; // from the web address; empty means nobody is chosen
   period?: PeriodCode;
+  page?: number; // the records page; 1 when the address has none
 }
 
-export function PeopleView({ personRef = "", period = DEFAULT_PERIOD }: PeopleViewProps) {
+export function PeopleView({ personRef = "", period = DEFAULT_PERIOD, page = 1 }: PeopleViewProps) {
   const list = usePeople();
   const router = useRouter();
 
@@ -29,6 +32,11 @@ export function PeopleView({ personRef = "", period = DEFAULT_PERIOD }: PeopleVi
 
   function choosePeriod(next: PeriodCode) {
     router.push(personAddress(personRef, next), { scroll: false });
+  }
+
+  function choosePage(next: number) {
+    router.push(personAddress(personRef, period, next), { scroll: false });
+    document.getElementById(`${RECORDS_PANEL_ID}-title`)?.scrollIntoView?.({ block: "start" });
   }
 
   const isListed = list.status === "ready" && list.data.people.some((person) => person.ref === personRef);
@@ -57,7 +65,14 @@ export function PeopleView({ personRef = "", period = DEFAULT_PERIOD }: PeopleVi
       ) : null}
 
       {isListed ? (
-        <PersonActivity key={personRef} personRef={personRef} period={period} onPeriodChange={choosePeriod} />
+        <PersonActivity
+          key={personRef}
+          personRef={personRef}
+          period={period}
+          page={page}
+          onPeriodChange={choosePeriod}
+          onPageChange={choosePage}
+        />
       ) : null}
     </div>
   );

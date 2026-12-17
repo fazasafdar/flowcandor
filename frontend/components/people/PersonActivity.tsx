@@ -2,24 +2,26 @@
 
 import type { PeriodCode } from "../../lib/peopleTypes";
 import { PERIOD_OPTIONS } from "../../lib/periods";
-import { SyncStatus } from "../ui/SyncStatus";
-import { PeriodWindow } from "./PeriodWindow";
 import { usePersonActivity } from "../../lib/usePersonActivity";
 import { SegmentedControl } from "../ui/SegmentedControl";
 import { ErrorState } from "../ui/States";
-import { PersonSummaryTiles } from "./PersonSummaryTiles";
-import { CurrentWork } from "./CurrentWork";
+import { SyncStatus } from "../ui/SyncStatus";
 import { ActivityRecords } from "./ActivityRecords";
+import { CurrentWork } from "./CurrentWork";
+import { PeriodWindow } from "./PeriodWindow";
+import { PersonSummaryTiles } from "./PersonSummaryTiles";
 
 interface PersonActivityProps {
   personRef: string;
   period: PeriodCode;
+  page: number;
   onPeriodChange: (period: PeriodCode) => void;
+  onPageChange: (page: number) => void;
 }
 
-/** One person's activity for one period: the period buttons and the summary tiles. */
-export function PersonActivity({ personRef, period, onPeriodChange }: PersonActivityProps) {
-  const activity = usePersonActivity(personRef, period);
+/** One person's activity for one period: period buttons, dates, numbers, current work and records. */
+export function PersonActivity({ personRef, period, page, onPeriodChange, onPageChange }: PersonActivityProps) {
+  const activity = usePersonActivity(personRef, period, page);
 
   return (
     <div className="person-activity">
@@ -45,7 +47,11 @@ export function PersonActivity({ personRef, period, onPeriodChange }: PersonActi
           <SyncStatus meta={activity.data.meta} />
           <PersonSummaryTiles summary={activity.data.summary} />
           <CurrentWork work={activity.data.current_work} timeZone={activity.data.meta.timezone} />
-          <ActivityRecords records={activity.data.records} timeZone={activity.data.meta.timezone} />
+          <ActivityRecords
+            records={activity.data.records}
+            timeZone={activity.data.meta.timezone}
+            onPageChange={onPageChange}
+          />
         </>
       ) : null}
     </div>

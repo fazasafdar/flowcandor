@@ -9,7 +9,7 @@ vi.mock("../lib/api", () => ({
   fetchPersonActivity: vi.fn(() => new Promise(() => {})), // never answers: these tests are about the page, not the numbers
 }));
 
-import { PeopleView } from "../components/people/PeopleView";
+import { PeopleView, personAddress } from "../components/people/PeopleView";
 import { fetchPeople } from "../lib/api";
 import type { PeopleResponse } from "../lib/peopleTypes";
 
@@ -94,9 +94,24 @@ describe("People page", () => {
     expect(screen.getByText(/This person can.t be shown/)).toBeTruthy();
   });
 
-    it("changes the address, and keeps the person, when a period button is clicked", async () => {
+  it("changes the address, and keeps the person, when a period button is clicked", async () => {
     vi.mocked(fetchPeople).mockResolvedValue(SAMPLE);
     render(<PeopleView personRef="demo-qa-1" period="7d" />);
+
+    fireEvent.click(await screen.findByRole("button", { name: "30 days" }));
+
+    expect(push).toHaveBeenCalledWith("/people/demo-qa-1?period=30d", { scroll: false });
+  });
+  
+  it("leaves page 1 out of the address and adds later pages", () => {
+    expect(personAddress("demo-qa-1", "30d")).toBe("/people/demo-qa-1?period=30d");
+    expect(personAddress("demo-qa-1", "30d", 1)).toBe("/people/demo-qa-1?period=30d");
+    expect(personAddress("demo-qa-1", "30d", 3)).toBe("/people/demo-qa-1?period=30d&page=3");
+  });
+
+  it("goes back to records page 1 when the period changes", async () => {
+    vi.mocked(fetchPeople).mockResolvedValue(SAMPLE);
+    render(<PeopleView personRef="demo-qa-1" period="7d" page={3} />);
 
     fireEvent.click(await screen.findByRole("button", { name: "30 days" }));
 

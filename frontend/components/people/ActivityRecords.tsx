@@ -1,23 +1,29 @@
 import { formatTimestamp } from "../../lib/dates";
-import { formatCount } from "../../lib/format";
+import { formatCount, plural } from "../../lib/format";
 import type { RecordsPage } from "../../lib/peopleTypes";
 import { RECORD_KIND_LABELS, SOURCE_LABELS } from "../../lib/recordLabels";
 import { Panel } from "../ui/Panel";
 import { EmptyMessage } from "../ui/States";
 
+/** The records panel's id. Its heading's id is `${RECORDS_PANEL_ID}-title`, which the page scrolls to. */
+export const RECORDS_PANEL_ID = "activity-records";
+
 interface ActivityRecordsProps {
   records: RecordsPage;
   timeZone: string;
+  onPageChange: (page: number) => void;
 }
 
 /** The evidence behind the numbers: this person's activity records, newest first, one page at a time. */
-export function ActivityRecords({ records, timeZone }: ActivityRecordsProps) {
+export function ActivityRecords({ records, timeZone, onPageChange }: ActivityRecordsProps) {
   const subtitle = `${formatCount(records.total_records)} records in this period · newest first · times in ${timeZone}`;
 
   return (
-    <Panel id="activity-records" title="Activity records" subtitle={subtitle}>
+    <Panel id={RECORDS_PANEL_ID} title="Activity records" subtitle={subtitle}>
       {records.total_records === 0 ? (
         <EmptyMessage>No activity records for this person in this period.</EmptyMessage>
+      ) : records.items.length === 0 ? (
+        <PastLastPage records={records} onPageChange={onPageChange} />
       ) : (
         <>
           <div className="table-scroll">
@@ -48,10 +54,44 @@ export function ActivityRecords({ records, timeZone }: ActivityRecordsProps) {
               </tbody>
             </table>
           </div>
-          <p className="records-footer">{pageSummary(records)}</p>
+          <div className="records-footer">
+            <p className="records-footer__summary">{pageSummary(records)}</p>
+            <div className="records-footer__buttons">
+              <button
+                type="button"
+                className="button"
+                disabled={records.page <= 1}
+                onClick={() => onPageChange(records.page - 1)}
+              >
+                Previous
+              </button>
+              <button
+                type="button"
+                className="button"
+                disabled={records.page >= records.total_pages}
+                onClick={() => onPageChange(records.page + 1)}
+              >
+                Next
+              </button>
+            </div>
+          </div>
         </>
       )}
     </Panel>
+  );
+}
+
+/** A page number past the last page, for example typed into the address. */
+function PastLastPage({ records, onPageChange }: { records: RecordsPage; onPageChange: (page: number) => void }) {
+  return (
+    <div className="records-past-end">
+      <EmptyMessage>
+        {`There is no page ${records.page}. This period has ${plural(records.total_pages, "page")} of records.`}
+      </EmptyMessage>
+      <button type="button" className="button" onClick={() => onPageChange(1)}>
+        Go to page 1
+      </button>
+    </div>
   );
 }
 
