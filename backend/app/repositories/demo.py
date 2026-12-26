@@ -35,6 +35,7 @@ from app.domain.models import (
     Push,
     Review,
     ReviewResult,
+    ReviewRequest,
     StatusChange,
     TeamActivity,
     TicketUpdate,
@@ -50,6 +51,7 @@ DEMO_HISTORY_DAYS = 200  # the sample team was "connected" this many days before
 DEMO_SYNC_TIME = time(5, 0)
 DEMO_SEED = 42_2026
 DEMO_PEOPLE_SEED = DEMO_SEED + 1  # separate sequence for who-did-what, so the original sample data never shifts
+DEMO_REVIEW_SEED = DEMO_SEED + 2  # separate sequence for review requests and drafts (added 2026-12-17)
 
 DEMO_DATA_SOURCE = DataSourceInfo(
     kind="demo",
@@ -75,6 +77,7 @@ _PERSON_REFS: tuple[str, ...] = tuple(person.ref for person in _DEVELOPERS)
 _QA_REFS: tuple[str, ...] = tuple(person.ref for person in _QA_ENGINEERS)
 _NEW_BRANCH_SHA = "0" * 10  # how GitHub marks "no previous commit" when a branch is first pushed
 _UPDATE_FIELDS = ("priority", "description", "labels", "due date", "story points")
+_DRAFT_SHARE = 0.2  # about 1 in 5 sample pull requests start as drafts
 
 _ACTIONS: dict[ItemType, tuple[str, ...]] = {
     ItemType.STORY: ("Build", "Add", "Implement", "Extend", "Redesign"),
@@ -244,6 +247,43 @@ def _review_outcome(
     return (Review(first_review_at, result, reviewer_ref),), None
 
 
+def _review_timeline(
+    review_rng: random.Random,
+    author_ref: str,
+    opened: datetime,
+    first_review_at: datetime | None,
+    reviewer_ref: str | None,
+    cutoff: datetime,
+) -> tuple[datetime | None, tuple[ReviewRequest, ...]]:
+    """Sample draft time and review request for one pull request (sample-data rules, approved 2026-12-17).
+
+    About 1 in 5 pull requests start as drafts and become ready before their first review. Each pull request
+    gets one review request from its author to one other developer: to the developer who reviewed it, at a
+    random moment before that review; or, if not reviewed yet, to a randomly chosen developer a few hours after
+    it became ready. Nothing happens after the sync cut-off, so no pull request is still a draft at the sync.
+    """
+    # Roll every die first, always in the same order, so the sequence never depends on the choices below.
+    was_draft = review_rng.random() < _DRAFT_SHARE
+    ready_share = review_rng.uniform(0.2, 0.6)
+    request_share = review_rng.uniform(0.0, 0.5)
+    unreviewed_delay_hours = review_rng.uniform(1.0, 6.0)
+    other_ref = review_rng.choice([ref for ref in _PERSON_REFS if ref != author_ref])
+
+    end = first_review_at if first_review_at is not None else cutoff
+    ready = opened + (end - opened) * ready_share if was_draft else None
+    start = ready if ready is not None else opened
+
+    if first_review_at is not None and reviewer_ref is not None:
+        requested_at = start + (first_review_at - start) * request_share
+        requested_to = reviewer_ref
+    else:
+        requested_at = start + timedelta(hours=unreviewed_delay_hours)
+        requested_to = other_ref
+    if requested_at >= cutoff:
+        return ready, ()  # the request would come after the sync: not visible yet
+    return ready, (ReviewRequest(requested_at, requested_to, author_ref),)
+
+
 def _pushes_from_commits(
     commits: list[Commit],
     tz: ZoneInfo,
@@ -355,6 +395,7 @@ def generate_demo_activity(now_utc: datetime) -> TeamActivity:
     connected_on = sync_date - timedelta(days=DEMO_HISTORY_DAYS)
     rng = random.Random(DEMO_SEED)
     people_rng = random.Random(DEMO_PEOPLE_SEED)  # who-did-what only; never use the original rng for this
+    review_rng = random.Random(DEMO_REVIEW_SEED)  # review requests and drafts only (added 2026-12-17)
 
     projects = tuple(
         Project(
@@ -449,6 +490,10 @@ def generate_demo_activity(now_utc: datetime) -> TeamActivity:
                 reviews, merged_by_ref = _review_outcome(
                     people_rng, draft.person_ref, visible_first_review, visible_merged
                 )
+                reviewer_ref = reviews[0].reviewer_ref if reviews else None
+                ready_at, requests = _review_timeline(
+                    review_rng, draft.person_ref, opened, visible_first_review, reviewer_ref, cutoff
+                )
                 pull_requests.append(
                     PullRequest(
                         number=pr_number,
@@ -460,6 +505,8 @@ def generate_demo_activity(now_utc: datetime) -> TeamActivity:
                         author_ref=draft.person_ref,
                         reviews=reviews,
                         merged_by_ref=merged_by_ref,
+                        ready_for_review_at=ready_at,
+                        review_requests=requests,
                     )
                 )
 

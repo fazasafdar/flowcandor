@@ -97,10 +97,32 @@ class RecordsPage(BaseModel):
     total_pages: int
     items: list[ActivityRecordItem]  # newest first
 
+class MedianFigureItem(BaseModel):
+    """A median in hours and how many PRs or requests it is based on.
+
+    median_hours is None when nothing qualified: the screen shows "No data for this period", never 0.
+    """
+
+    median_hours: float | None
+    count: int
+
+class StillWaitingItem(BaseModel):
+    """A snapshot as of the last sync: this person's ready PRs with no review from anyone else yet."""
+
+    count: int
+    oldest_wait_hours: float | None  # None when nothing is waiting
+
+class ReviewTurnaroundItem(BaseModel):
+    """Both review turnaround figures for the period, plus the still-waiting snapshot. Facts only."""
+
+    waiting_for_review: MedianFigureItem  # "Waiting time for review on their PRs"
+    giving_reviews: MedianFigureItem  # "Time to give a review when asked"
+    still_waiting: StillWaitingItem
 
 class PersonActivityResponse(BaseModel):
     meta: PersonActivityMeta
     person: PersonOption
     summary: PersonSummary
     current_work: CurrentWorkSummary
+    review_turnaround: ReviewTurnaroundItem
     records: RecordsPage    

@@ -2,15 +2,16 @@
 
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import Callable
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 
 from app.api.overview import get_activity_repository, get_clock
 from app.api.people_schemas import (
-    ActivityRecordItem,
+        ActivityRecordItem,
     CurrentWorkSummary,
+    MedianFigureItem,
     OpenTicketItem,
     PeopleMeta,
     PeopleResponse,
@@ -20,7 +21,10 @@ from app.api.people_schemas import (
     PersonOption,
     PersonSummary,
     RecordsPage,
+    ReviewTurnaroundItem,
+    StillWaitingItem,
 )
+
 from app.api.schemas import AppliedRange, AvailableRange, DataSource
 from app.repositories.base import ActivityRepository
 from app.services.person_activity import (
@@ -31,6 +35,14 @@ from app.services.person_activity import (
     summarize,
 )
 from app.services.reporting_window import HISTORY_LIMIT_MONTHS, InvalidDateRange, resolve_period
+from app.services.review_turnaround import review_turnaround
+router = APIRouter(prefix="/api/v1", tags=["people"])
+
+
+def _hours(duration: timedelta | None) -> float | None:
+    """A length of time in hours, or None when there is nothing to measure."""
+    return None if duration is None else duration.total_seconds() / 3600
+
 
 router = APIRouter(prefix="/api/v1", tags=["people"])
 
@@ -90,6 +102,13 @@ def get_person_activity(
     counts = summarize(records)
     record_page = paginate(records, page)
     work = current_work(activity, person.ref)
+    turnaround = review_turnaround(
+        activity.pull_requests,
+        person.ref,
+        start=window.start_utc,
+        end=window.end_utc,
+        as_of=activity.last_successful_sync_at,
+    )
     source = activity.data_source
 
     return PersonActivityResponse(
@@ -131,6 +150,14 @@ def get_person_activity(
                 )
                 for ticket in work.open_tickets
             ],
+        ),
+        review_turnaround=ReviewTurnaroundItem(
+            waiting_for_review=MedianFigureItem(**vars(turnaround.waiting_for_review)),
+            giving_reviews=MedianFigureItem(**vars(turnaround.giving_reviews)),
+            still_waiting=StillWaitingItem(
+                count=turnaround.still_waiting.count,
+                oldest_wait_hours=_hours(turnaround.still_waiting.oldest_wait),
+            ),
         ),
         records=RecordsPage(
             page=record_page.page,

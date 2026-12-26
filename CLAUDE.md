@@ -417,6 +417,19 @@ once, and the activity endpoint loads one person at a time (no side-by-side comp
     person's open, ready-for-review PRs with no review from anyone else yet, and how long the oldest has
     waited (for example, "2 PRs still waiting for a first review (oldest: 5 days)"). Draft PRs are not
     counted, because they are not waiting for anyone.
+  - **Detail rules (approved 2026-12-17, normal practice):** every review result counts as a review
+    (approved, changes requested, commented, dismissed); only reviews at or after the start time end a wait
+    (the ready-for-review time, or the first request to that person); reviews with an unknown reviewer are
+    skipped, never guessed. Calculated from `PullRequest.reviews`, not the Overview's `first_review_at`.
+  - **Built and tested 2026-12-17** in `backend/app/services/review_turnaround.py`: `wait_for_first_review()`,
+    `time_to_review_when_asked()`, `median_figure()`, `review_turnaround()` (one person, one period, start
+    included and end excluded) and `still_waiting()` (snapshot as of the last sync). Tests:
+    `backend/tests/test_review_turnaround.py` and `backend/tests/test_demo_review_requests.py`.
+  - **In the API (built 2026-12-26):** a `review_turnaround` section in the person-activity response, beside
+    `current_work`: `waiting_for_review` and `giving_reviews` (each `median_hours`, `null` when no data, and
+    `count`) and `still_waiting` (`count`, `oldest_wait_hours`). It uses the same window as the records
+    (`window.start_utc` / `window.end_utc`). Tests: `backend/tests/test_people_api_review_turnaround.py`.
+    Not yet on the People page.    
 
 ## Dashboard page structure (approved 2026-12-07, built together with build step 6)
 
@@ -466,7 +479,15 @@ Normal dashboard practice: the landing page summarizes; details are one click aw
   is done by the ticket's QA engineer, every other status change by the owner; each reviewed PR has one review by a
   developer other than the author, who also merges it; one push per person, per project, per local day; 0–2 field
   updates per ticket by the owner or creator. These are sample-data rules, not product rules.
-  - **Keep the original sample sequence stable.** All who-did-what choices use the separate `people_rng`
+- **Sample review requests and drafts (approved 2026-12-17):** every PR gets one review request from its
+    author to one other developer (the reviewer, before the review; or, if not reviewed yet, a random other
+    developer a few hours after it became ready). About 1 in 5 PRs start as drafts and become ready before
+    their first review; no PR is still a draft at the sync, so the Overview and People pages agree. These use
+    a third generator, `review_rng` (`DEMO_REVIEW_SEED`), so the Overview and existing who-did-what never shift.
+- **QA assignments in the sample (decided 2026-12-26):** tickets stay assigned to their developer while in QA, so
+  developers keep completion credit and Demo QA 1 and 2 show no current work. Their QA work shows in the
+  "Moves into or out of QA" tile and their activity records. Real Jira data will show each company's own practice.     
+- **Keep the original sample sequence stable.** All who-did-what choices use the separate `people_rng`
     (`DEMO_PEOPLE_SEED`). Never add calls to the original `rng`, and never change the number of developers in
     `_PERSON_REFS`: either would change every Overview figure and break its fixtures.
 - Sample data stays behind the `ActivityRepository` interface so a real GitHub/Jira repository can replace it
@@ -493,8 +514,11 @@ organizations, GitLab, Azure DevOps, Asana, Linear, mobile app and public API (F
 Planned delivery order (PRD Section 8): Foundation → GitHub → Jira → Metrics backend → Dashboard frontend →
 Slack digest + escalation signals → Hardening + UAT.
 
-**Built so far:** CEO Overview Dashboard client preview on sample data (FastAPI endpoint + Next.js page). It has
-no Slack integration, AI, external API connections, authentication or database.
+**Built so far (all on sample data):** CEO Overview Dashboard (FastAPI endpoint + Next.js page); the People API
+and People page (selector, person/period/page in the address, exact dates, sync status, ten summary tiles,
+current work, paginated activity records); shared menu, sample-data banner, sync status and status pills; the
+review turnaround calculations and their sample data (backend only, not yet in the API or page). There is no
+Slack integration, AI, external API connection, authentication or database.
 
 ## Codebase and local development
 
@@ -550,6 +574,26 @@ docs/       PRD.md
   anything skipped.
 - Acceptance criteria are in PRD Section 11. The core acceptance test: a simulated "developer underperforming"
   claim can be confirmed or refuted from the developer profile view.
+
+## Jira bug lifecycle (approved 2026-12-17, built in the Jira ingestion step)
+
+Normal practice in engineering analytics: map each company's statuses to groups for counting, but show the
+company's own status names.
+
+- **Real status names:** store each ticket's actual Jira status name (for example Open, In Progress, Resolved,
+  Reopened, Closed, Rejected) beside its FlowCandor group. Tables show the real name; calculations use the group.
+- **A seventh group, "Won't do":** for statuses such as Rejected, Declined or Out of scope, and for the
+  resolutions Won't Fix, Duplicate and Cannot Reproduce (mapped per team at onboarding, never hard-coded).
+  "Won't do" tickets are not counted as completed and not counted as open, but still appear in activity records.
+- **Completed means work done:** "Tickets completed" counts only tickets reaching Done with a resolution the team
+  maps as completed work (for example Fixed or Done). Requires storing the Jira Resolution field (domain-model
+  addition, designed with the product owner first). Note: Resolution exists only in company-managed Jira projects.
+- **Reopened:** a move from Done back to an open status. Shown as a team-level figure on the QA page, never as a
+  per-person count.
+- **QA page (team level):** bugs raised, bugs fixed, bugs reopened and bugs rejected in the period.
+- **QA person's People page:** a factual list of the bugs they raised, each with its current real status and
+  since when. **No per-person bug-count tiles** (such as "bugs reopened by this tester"): bug counts per tester
+  are a known harmful practice that rewards volume over quality, and would work as a rating.
 
 ## Open questions (do not resolve silently; ask the user)
 
@@ -612,4 +656,8 @@ docs/       PRD.md
     (c) Is activity from people who are not yet confirmed still stored (so that a person confirmed later shows
     their earlier history), or is it discarded? How does this fit the transparency notice (PRD Section 6)?
     (d) How is a confirmed person who uses only one tool (GitHub but not Jira, or the reverse) shown?
-15. **Review turnaround time.** *Answered 2026-12-07:* see *Review turnaround time* in *Individual activity API*.  
+15. **Review turnaround time.** *Answered 2026-12-07:* see *Review turnaround time* in *Individual activity API*.
+16. **PRs closed without merging.** `PullRequest` records `merged_at` but not a close time, so on real GitHub
+    data an abandoned PR would count as "still waiting for a first review" forever. Normal fix: add
+    `closed_at` to the domain model. Decide before the real GitHub ingestion step; the sample data has no
+    abandoned PRs.  
