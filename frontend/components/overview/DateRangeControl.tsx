@@ -2,27 +2,30 @@
 
 import { useState, type FormEvent } from "react";
 
-import { PRESETS, presetRange, type PresetId } from "../../lib/dates";
+import type { OverviewRequest } from "../../lib/api";
+import type { PeriodCode } from "../../lib/peopleTypes";
+import { PERIOD_OPTIONS } from "../../lib/periods";
 import type { DateRange } from "../../lib/types";
 import { SegmentedControl } from "../ui/SegmentedControl";
 
-export type RangeSelection = PresetId | "custom";
+export type RangeSelection = PeriodCode | "custom";
 
 interface DateRangeControlProps {
   selection: RangeSelection;
   applied: DateRange;
   earliest: string;
   latest: string;
-  onSelect: (selection: RangeSelection, range: DateRange) => void;
+  onSelect: (selection: RangeSelection, request: OverviewRequest) => void;
 }
 
+/** The six shared period buttons (the backend works out their dates) plus Custom dates, Overview only. */
 export function DateRangeControl({ selection, applied, earliest, latest, onSelect }: DateRangeControlProps) {
   const [customOpen, setCustomOpen] = useState(selection === "custom");
   const [draft, setDraft] = useState<DateRange>(applied);
   const [error, setError] = useState<string | null>(null);
 
   const options = [
-    ...PRESETS.map((p) => ({ value: p.id as RangeSelection, label: p.label, title: p.description })),
+    ...PERIOD_OPTIONS.map((option) => ({ value: option.value as RangeSelection, label: option.label })),
     { value: "custom" as RangeSelection, label: "Custom", title: "Choose start and end dates" },
   ];
 
@@ -34,7 +37,7 @@ export function DateRangeControl({ selection, applied, earliest, latest, onSelec
       return;
     }
     setCustomOpen(false);
-    onSelect(value, presetRange(value, latest, earliest));
+    onSelect(value, { period: value });
   }
 
   function applyCustom(event: FormEvent<HTMLFormElement>) {

@@ -47,10 +47,17 @@ async function getJson<T>(path: string, signal?: AbortSignal): Promise<T> {
   return (await response.json()) as T;
 }
 
-export async function fetchOverview(range: Partial<DateRange>, signal?: AbortSignal): Promise<OverviewResponse> {
+/** A period code (the backend works out the dates) or a Custom start/end range. */
+export type OverviewRequest = { period: PeriodCode } | Partial<DateRange>;
+
+export async function fetchOverview(request: OverviewRequest, signal?: AbortSignal): Promise<OverviewResponse> {
   const params = new URLSearchParams();
-  if (range.start) params.set("start", range.start);
-  if (range.end) params.set("end", range.end);
+  if ("period" in request) {
+    params.set("period", request.period);
+  } else {
+    if (request.start) params.set("start", request.start);
+    if (request.end) params.set("end", request.end);
+  }
   const query = params.size ? `?${params}` : "";
   return getJson<OverviewResponse>(`${teamPath()}/overview${query}`, signal);
 }

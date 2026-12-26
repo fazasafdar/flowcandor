@@ -41,7 +41,9 @@ describe("CEO Overview dashboard", () => {
     render(<OverviewDashboard />);
     fireEvent.click(await screen.findByRole("button", { name: "14 days" }));
     await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
-    expect(String(fetchMock.mock.calls[1][0])).toContain("start=2026-10-28&end=2026-11-10");
+    const url = String(fetchMock.mock.calls[1][0]);
+    expect(url).toContain("period=14d");
+    expect(url).not.toContain("start=");
   });
 
   it("validates a custom range before requesting it", async () => {
@@ -53,6 +55,38 @@ describe("CEO Overview dashboard", () => {
     fireEvent.click(screen.getByRole("button", { name: "Apply" }));
     expect(screen.getByRole("alert").textContent).toContain("start date must be on or before");
     expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("offers the same six periods as every page, plus Custom", async () => {
+    mockFetch(jsonResponse(sample));
+    render(<OverviewDashboard />);
+
+    const group = await screen.findByRole("group", { name: "Date range" });
+
+    expect(within(group).getAllByRole("button").map((button) => button.textContent)).toEqual([
+      "7 days",
+      "14 days",
+      "30 days",
+      "3 months",
+      "6 months",
+      "12 months",
+      "Custom",
+    ]);
+  });
+
+  it("sends Custom as exact start and end dates, not a period", async () => {
+    const fetchMock = mockFetch(jsonResponse(sample), jsonResponse(sample));
+    render(<OverviewDashboard />);
+
+    fireEvent.click(await screen.findByRole("button", { name: "Custom" }));
+    fireEvent.change(screen.getByLabelText("From"), { target: { value: "2026-11-01" } });
+    fireEvent.change(screen.getByLabelText("To"), { target: { value: "2026-11-09" } });
+    fireEvent.click(screen.getByRole("button", { name: "Apply" }));
+
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
+    const url = String(fetchMock.mock.calls[1][0]);
+    expect(url).toContain("start=2026-11-01&end=2026-11-09");
+    expect(url).not.toContain("period=");
   });
 
   it("filters risks by type", async () => {

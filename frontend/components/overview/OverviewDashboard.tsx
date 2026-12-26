@@ -4,7 +4,8 @@ import { useState } from "react";
 
 import { formatDate, formatRange } from "../../lib/dates";
 import { plural } from "../../lib/format";
-import type { DateRange } from "../../lib/types";
+import type { OverviewRequest } from "../../lib/api";
+import { DEFAULT_PERIOD } from "../../lib/periods";
 import { useOverview } from "../../lib/useOverview";
 import { DashboardSkeleton, ErrorState, InlineAlert, Note } from "../ui/States";
 import { ActivityTrend } from "./ActivityTrend";
@@ -18,9 +19,9 @@ import { SyncStatus } from "../ui/SyncStatus";
 import { WorkStatusPanel } from "./WorkStatusPanel";
 
 export function OverviewDashboard() {
-  // An empty request lets the API apply its default (the last 7 days up to the last sync).
-  const [request, setRequest] = useState<Partial<DateRange>>({});
-  const [selection, setSelection] = useState<RangeSelection>("7d");
+  // Starts on the shared default period (7 days); the backend works out its dates.
+  const [request, setRequest] = useState<OverviewRequest>({ period: DEFAULT_PERIOD });
+  const [selection, setSelection] = useState<RangeSelection>(DEFAULT_PERIOD);
   const overview = useOverview(request);
   const { data } = overview;
 
@@ -35,9 +36,9 @@ export function OverviewDashboard() {
   const asOfText = atLatest ? "as of the last sync" : `as of the end of ${formatDate(applied.end)}`;
   const updating = overview.status === "loading";
 
-  function selectRange(next: RangeSelection, range: DateRange) {
+    function selectRange(next: RangeSelection, nextRequest: OverviewRequest) {
     setSelection(next);
-    setRequest(range);
+    setRequest(nextRequest);
   }
 
   return (
