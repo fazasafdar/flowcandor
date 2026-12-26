@@ -29,6 +29,11 @@ export function activityResponse(summary: PersonSummary = SUMMARY): PersonActivi
     person: { ref: "demo-qa-1", display_name: "Demo QA 1" },
     summary,
     current_work: { as_of: "2026-12-14T05:00:00+05:00", outstanding_tickets: 0, work_in_progress: 0, open_tickets: [] },
+    review_turnaround: {
+      waiting_for_review: { median_hours: 26, count: 8 },
+      giving_reviews: { median_hours: 5.5, count: 6 },
+      still_waiting: { count: 2, oldest_wait_hours: 120 },
+    },
     records: { page: 1, page_size: 50, total_records: 0, total_pages: 1, items: [] },
   };
 }

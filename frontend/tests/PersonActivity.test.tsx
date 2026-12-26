@@ -19,7 +19,7 @@ describe("PersonActivity", () => {
 
     await screen.findByText("128");
 
-    const tiles = Array.from(container.querySelectorAll(".tile")).map((tile) => [
+    const tiles = Array.from(container.querySelectorAll('[aria-label="Activity summary"] .tile')).map((tile) => [
       tile.querySelector(".tile__label")?.textContent,
       tile.querySelector(".tile__value")?.textContent,
     ]);

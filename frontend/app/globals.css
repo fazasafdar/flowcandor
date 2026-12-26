@@ -1327,3 +1327,9 @@ input {
   align-items: flex-start;
   gap: 10px;
 }
+
+.tile__value--none {
+  font-size: 14px;
+  font-weight: 500;
+  opacity: 0.75;
+}

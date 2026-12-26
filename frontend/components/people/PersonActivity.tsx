@@ -10,6 +10,7 @@ import { ActivityRecords } from "./ActivityRecords";
 import { CurrentWork } from "./CurrentWork";
 import { PeriodWindow } from "./PeriodWindow";
 import { PersonSummaryTiles } from "./PersonSummaryTiles";
+import { ReviewTurnaroundPanel } from "./ReviewTurnaroundPanel";
 
 interface PersonActivityProps {
   personRef: string;
@@ -46,6 +47,7 @@ export function PersonActivity({ personRef, period, page, onPeriodChange, onPage
           <PeriodWindow range={activity.data.meta.applied_range} />
           <SyncStatus meta={activity.data.meta} />
           <PersonSummaryTiles summary={activity.data.summary} />
+          <ReviewTurnaroundPanel figures={activity.data.review_turnaround} />
           <CurrentWork work={activity.data.current_work} timeZone={activity.data.meta.timezone} />
           <ActivityRecords
             records={activity.data.records}

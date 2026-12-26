@@ -429,7 +429,10 @@ once, and the activity endpoint loads one person at a time (no side-by-side comp
     `current_work`: `waiting_for_review` and `giving_reviews` (each `median_hours`, `null` when no data, and
     `count`) and `still_waiting` (`count`, `oldest_wait_hours`). It uses the same window as the records
     (`window.start_utc` / `window.end_utc`). Tests: `backend/tests/test_people_api_review_turnaround.py`.
-    Not yet on the People page.    
+  - **On the People page (built 2026-12-26):** a "Review turnaround · GitHub" section under the ten tiles,
+    in the same plain tile style: each median shown with its count ("10.4 h · Median, from 20 PRs"), "No data
+    for this period" when nothing qualified, and the still-waiting count with the oldest wait "as of the last
+    sync". Component: `frontend/components/people/ReviewTurnaroundPanel.tsx`.   
 
 ## Dashboard page structure (approved 2026-12-07, built together with build step 6)
 

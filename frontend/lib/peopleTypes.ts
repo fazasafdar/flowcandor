@@ -94,10 +94,29 @@ export interface RecordsPage {
   items: ActivityRecordItem[]; // newest first
 }
 
+/** A median in hours and how many PRs or requests it is based on. null = "No data for this period". */
+export interface MedianFigure {
+  median_hours: number | null;
+  count: number;
+}
+
+/** Snapshot as of the last sync: this person's ready PRs with no review from anyone else yet. */
+export interface StillWaiting {
+  count: number;
+  oldest_wait_hours: number | null;
+}
+
+export interface ReviewTurnaround {
+  waiting_for_review: MedianFigure;
+  giving_reviews: MedianFigure;
+  still_waiting: StillWaiting;
+}
+
 export interface PersonActivityResponse {
   meta: PersonActivityMeta;
   person: PersonOption;
   summary: PersonSummary;
   current_work: CurrentWorkSummary;
+  review_turnaround: ReviewTurnaround;
   records: RecordsPage;
 }
