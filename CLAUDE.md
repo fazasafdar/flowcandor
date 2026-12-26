@@ -452,6 +452,10 @@ Normal dashboard practice: the landing page summarizes; details are one click aw
   exact day counts in *Historical reporting*. The Overview also keeps **Custom**. The Overview's former
   "1 month" becomes "30 days", and "3 months" is added, so totals on different pages always cover the
   same dates.
+- **One date calculation for every page (approved 2026-12-26, normal practice):** the Overview API also
+  accepts `?period=7d|14d|30d|3m|6m|12m`, resolved by the same backend function as the People page
+  (`resolve_period`). Overview, Work and QA send period codes; only **Custom** sends `start`/`end`. The
+  frontend never calculates period boundaries. The chosen period is kept in each page's web address.  
 - **People:** the individual activity view (see *Individual activity API*).
 - **Work:** completed and outstanding work, and active projects with work in progress (moved from the Overview).
 - **QA:** QA activity and testing status, its chart, and work waiting in QA (moved from the Overview).
