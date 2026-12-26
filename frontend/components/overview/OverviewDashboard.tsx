@@ -1,10 +1,11 @@
 "use client";
 
-import { useState } from "react";
+import { useRouter } from "next/navigation";
 
+import type { OverviewRequest } from "../../lib/api";
 import { formatDate, formatRange } from "../../lib/dates";
 import { plural } from "../../lib/format";
-import type { OverviewRequest } from "../../lib/api";
+import { overviewAddress } from "../../lib/overviewAddress";
 import { DEFAULT_PERIOD } from "../../lib/periods";
 import { useOverview } from "../../lib/useOverview";
 import { DashboardSkeleton, ErrorState, InlineAlert, Note } from "../ui/States";
@@ -18,12 +19,15 @@ import { SummaryTiles } from "./SummaryTiles";
 import { SyncStatus } from "../ui/SyncStatus";
 import { WorkStatusPanel } from "./WorkStatusPanel";
 
-export function OverviewDashboard() {
-  // Starts on the shared default period (7 days); the backend works out its dates.
-  const [request, setRequest] = useState<OverviewRequest>({ period: DEFAULT_PERIOD });
-  const [selection, setSelection] = useState<RangeSelection>(DEFAULT_PERIOD);
+interface OverviewDashboardProps {
+  request?: OverviewRequest; // from the web address; the 7-day default when the address has none
+}
+
+export function OverviewDashboard({ request = { period: DEFAULT_PERIOD } }: OverviewDashboardProps) {
+  const router = useRouter();
   const overview = useOverview(request);
   const { data } = overview;
+  const selection: RangeSelection = "period" in request ? request.period : "custom";
 
   if (!data) {
     if (overview.status === "error") return <ErrorState message={overview.error.message} onRetry={overview.retry} />;
@@ -36,9 +40,8 @@ export function OverviewDashboard() {
   const asOfText = atLatest ? "as of the last sync" : `as of the end of ${formatDate(applied.end)}`;
   const updating = overview.status === "loading";
 
-    function selectRange(next: RangeSelection, nextRequest: OverviewRequest) {
-    setSelection(next);
-    setRequest(nextRequest);
+  function selectRange(_next: RangeSelection, nextRequest: OverviewRequest) {
+    router.push(overviewAddress(nextRequest), { scroll: false });
   }
 
   return (

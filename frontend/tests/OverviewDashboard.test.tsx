@@ -1,11 +1,18 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { OverviewDashboard } from "../components/overview/OverviewDashboard";
 import type { OverviewResponse } from "../lib/types";
 import fixture from "./fixtures/overview-7d.json";
 
 const sample = fixture as unknown as OverviewResponse;
+const { push } = vi.hoisted(() => ({ push: vi.fn() }));
+
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push }) }));
+
+afterEach(() => {
+  push.mockReset();
+});
 
 function jsonResponse(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
@@ -36,12 +43,22 @@ describe("CEO Overview dashboard", () => {
     expect(screen.getByRole("heading", { name: "QA activity and testing status" })).toBeTruthy();
   });
 
-  it("requests the chosen preset range from the API", async () => {
-    const fetchMock = mockFetch(jsonResponse(sample), jsonResponse(sample));
+  it("puts a chosen period in the web address", async () => {
+    mockFetch(jsonResponse(sample));
     render(<OverviewDashboard />);
+
     fireEvent.click(await screen.findByRole("button", { name: "14 days" }));
-    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
-    const url = String(fetchMock.mock.calls[1][0]);
+
+    expect(push).toHaveBeenLastCalledWith("/?period=14d", { scroll: false });
+  });
+
+  it("requests the period from the web address, and lets the backend work out its dates", async () => {
+    const fetchMock = mockFetch(jsonResponse(sample));
+    render(<OverviewDashboard request={{ period: "14d" }} />);
+
+    await screen.findByRole("heading", { name: "CEO Overview" });
+
+    const url = String(fetchMock.mock.calls[0][0]);
     expect(url).toContain("period=14d");
     expect(url).not.toContain("start=");
   });
@@ -55,6 +72,7 @@ describe("CEO Overview dashboard", () => {
     fireEvent.click(screen.getByRole("button", { name: "Apply" }));
     expect(screen.getByRole("alert").textContent).toContain("start date must be on or before");
     expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(push).not.toHaveBeenCalled();
   });
 
   it("offers the same six periods as every page, plus Custom", async () => {
@@ -74,8 +92,8 @@ describe("CEO Overview dashboard", () => {
     ]);
   });
 
-  it("sends Custom as exact start and end dates, not a period", async () => {
-    const fetchMock = mockFetch(jsonResponse(sample), jsonResponse(sample));
+  it("puts Custom dates in the web address, not a period", async () => {
+    mockFetch(jsonResponse(sample));
     render(<OverviewDashboard />);
 
     fireEvent.click(await screen.findByRole("button", { name: "Custom" }));
@@ -83,8 +101,16 @@ describe("CEO Overview dashboard", () => {
     fireEvent.change(screen.getByLabelText("To"), { target: { value: "2026-11-09" } });
     fireEvent.click(screen.getByRole("button", { name: "Apply" }));
 
-    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
-    const url = String(fetchMock.mock.calls[1][0]);
+    expect(push).toHaveBeenLastCalledWith("/?start=2026-11-01&end=2026-11-09", { scroll: false });
+  });
+
+  it("requests Custom dates from the web address as exact start and end", async () => {
+    const fetchMock = mockFetch(jsonResponse(sample));
+    render(<OverviewDashboard request={{ start: "2026-11-01", end: "2026-11-09" }} />);
+
+    await screen.findByRole("heading", { name: "CEO Overview" });
+
+    const url = String(fetchMock.mock.calls[0][0]);
     expect(url).toContain("start=2026-11-01&end=2026-11-09");
     expect(url).not.toContain("period=");
   });
